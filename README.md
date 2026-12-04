@@ -52,6 +52,25 @@ func main() {
 }
 ```
 
+## Command line
+
+Run the CLI from the repository root. Listing methods does not require credentials:
+
+```bash
+go run ./cmd/ozon list
+go run ./cmd/ozon list product
+```
+
+Set `OZON_CLIENT_ID` and `OZON_API_KEY` in your environment before calling the API. Use the service and method names shown by `list`; responses are written as JSON to standard output:
+
+```bash
+go run ./cmd/ozon call Seller SellerInfo
+echo '{"filter":{},"limit":10}' | go run ./cmd/ozon call --input - Product GetProductList
+go run ./cmd/ozon call --input request.json --language zh-Hans Product GetProductList
+```
+
+You can also pass `--data '{"limit":10}'`, set `--timeout 10s`, or select a custom API address with `--base-url URL`. Put flags before the service and method. Methods with a request parameter require a JSON object; methods without one reject request input. The CLI uses the SDK's typed requests, responses, and errors. Successful methods without a response body print `{"ok":true}`.
+
 ## Response Language
 
 Use `WithLanguage` to send `x-o3-language` only for selected calls on the same client:
@@ -126,10 +145,10 @@ resp, err := client.Product.ImportProductsV3(ctx, &product.V3ImportProductsReque
 import "github.com/QuoVadis86/go-ozon-sdk/fbs"
 
 // List FBS postings
-postings, err := client.FBS.ListFBSV4(ctx, &fbs.V4FbsPostingListRequest{
+postings, err := client.FBS.PostingFbsList(ctx, &fbs.PostingV4PostingFbsListRequest{
     Limit: 100,
-    Filter: fbs.V4FbsPostingListRequestFilter{
-        Status: "awaiting_deliver",
+    Filter: fbs.PostingV4PostingFbsListRequestFilter{
+        Statuses: []string{"awaiting_deliver"},
     },
 })
 ```
@@ -153,14 +172,14 @@ stocksResp, err := client.Prices.ProductsStocksV2(ctx, &prices.V2ProductsStocksR
 
 ## Error Handling
 
-All API errors return `*ozon.APIError` with status code and error details:
+All API errors return `*transport.APIError` with status code and error details:
 
 ```go
-import ozon "github.com/QuoVadis86/go-ozon-sdk"
+import "github.com/QuoVadis86/go-ozon-sdk/transport"
 
 resp, err := client.Product.ImportProductsV3(ctx, req)
 if err != nil {
-    var apiErr *ozon.APIError
+    var apiErr *transport.APIError
     if errors.As(err, &apiErr) {
         fmt.Printf("Error %d: %s\n", apiErr.Code, apiErr.Message)
     }

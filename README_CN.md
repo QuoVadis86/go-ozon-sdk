@@ -52,6 +52,25 @@ func main() {
 }
 ```
 
+## 命令行调用
+
+在仓库根目录运行 CLI，无需安装额外依赖。`list` 不需要凭证：
+
+```bash
+go run ./cmd/ozon list
+go run ./cmd/ozon list product
+```
+
+调用 API 前，在当前环境中设置 `OZON_CLIENT_ID` 和 `OZON_API_KEY`。方法名可从 `list` 输出中查找，响应以 JSON 写入标准输出：
+
+```bash
+go run ./cmd/ozon call Seller SellerInfo
+echo '{"filter":{},"limit":10}' | go run ./cmd/ozon call --input - Product GetProductList
+go run ./cmd/ozon call --input request.json --language zh-Hans Product GetProductList
+```
+
+也可使用 `--data '{"limit":10}'` 传入 JSON；`--timeout 10s` 设置超时，`--base-url URL` 指向自定义 API 地址。标志须写在服务名和方法名之前。需要请求参数的方法必须传入 JSON 对象；无请求参数的方法不能传入请求体。CLI 复用 SDK 的请求、响应类型与错误处理；成功且无响应体的方法输出 `{"ok":true}`。
+
 ## 响应语言
 
 通过 `WithLanguage` 只为同一个 client 的指定调用设置 `x-o3-language`：
@@ -104,9 +123,11 @@ resp, err := client.Product.GetProductInfoList(zhCtx, req)
 ### 管理商品
 
 ```go
+import "github.com/QuoVadis86/go-ozon-sdk/product"
+
 // 创建或更新商品
-resp, err := client.Product.ImportProductsV3(ctx, &ozon.V3ImportProductsRequest{
-    Items: []ozon.V3ImportProductsRequestItem{
+resp, err := client.Product.ImportProductsV3(ctx, &product.V3ImportProductsRequest{
+    Items: []product.V3ImportProductsRequestItem{
         {
             OfferID: "my-sku-001",
             Name:    "商品名称",
@@ -120,11 +141,13 @@ resp, err := client.Product.ImportProductsV3(ctx, &ozon.V3ImportProductsRequest{
 ### 管理 FBS 订单
 
 ```go
+import "github.com/QuoVadis86/go-ozon-sdk/fbs"
+
 // 获取 FBS 发货列表
-postings, err := client.FBS.ListFBSV4(ctx, &ozon.V4FbsPostingListRequest{
+postings, err := client.FBS.PostingFbsList(ctx, &fbs.PostingV4PostingFbsListRequest{
     Limit: 100,
-    Filter: ozon.V4FbsPostingListRequestFilter{
-        Status: "awaiting_deliver",
+    Filter: fbs.PostingV4PostingFbsListRequestFilter{
+        Statuses: []string{"awaiting_deliver"},
     },
 })
 ```
@@ -132,9 +155,11 @@ postings, err := client.FBS.ListFBSV4(ctx, &ozon.V4FbsPostingListRequest{
 ### 更新价格和库存
 
 ```go
+import "github.com/QuoVadis86/go-ozon-sdk/prices"
+
 // 更新库存
-stocksResp, err := client.Prices.ProductsStocksV2(ctx, &ozon.V2ProductsStocksRequest{
-    Stocks: []ozon.V2ProductsStocksRequestStock{
+stocksResp, err := client.Prices.ProductsStocksV2(ctx, &prices.V2ProductsStocksRequest{
+    Stocks: []prices.V2ProductsStocksRequestStock{
         {
             Stock:   50,
             OfferID: "my-sku-001",
@@ -146,12 +171,14 @@ stocksResp, err := client.Prices.ProductsStocksV2(ctx, &ozon.V2ProductsStocksReq
 
 ## 错误处理
 
-所有 API 错误返回 `*ozon.APIError`，包含状态码和错误详情：
+所有 API 错误返回 `*transport.APIError`，包含状态码和错误详情：
 
 ```go
+import "github.com/QuoVadis86/go-ozon-sdk/transport"
+
 resp, err := client.Product.ImportProductsV3(ctx, req)
 if err != nil {
-    var apiErr *ozon.APIError
+    var apiErr *transport.APIError
     if errors.As(err, &apiErr) {
         fmt.Printf("错误 %d: %s\n", apiErr.Code, apiErr.Message)
     }
