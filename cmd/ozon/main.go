@@ -1,0 +1,237 @@
+// Command ozon calls the typed Ozon Seller SDK from a shell.
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"reflect"
+	"sort"
+	"strings"
+	"time"
+
+	ozon "github.com/QuoVadis86/go-ozon-sdk"
+)
+
+var contextType = reflect.TypeOf((*context.Context)(nil)).Elem()
+var errorType = reflect.TypeOf((*error)(nil)).Elem()
+
+func main() {
+	if err := run(context.Background(), os.Args[1:], os.Getenv, os.Stdin, os.Stdout, os.Stderr); err != nil {
+		fmt.Fprintln(os.Stderr, "ozon:", err)
+		os.Exit(1)
+	}
+}
+
+func run(ctx context.Context, args []string, getenv func(string) string, stdin io.Reader, stdout, stderr io.Writer) error {
+	if len(args) == 0 || args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
+		usage(stdout)
+		return nil
+	}
+	switch args[0] {
+	case "list":
+		if len(args) > 2 {
+			return errors.New("usage: ozon list [service]")
+		}
+		return list(args[1:], stdout)
+	case "call":
+		return call(ctx, args[1:], getenv, stdin, stdout, stderr)
+	default:
+		return fmt.Errorf("unknown command %q (use ozon help)", args[0])
+	}
+}
+
+func usage(w io.Writer) {
+	fmt.Fprintln(w, "Usage:")
+	fmt.Fprintln(w, "  ozon list [service]")
+	fmt.Fprintln(w, "  ozon call [flags] <service> <method>")
+	fmt.Fprintln(w, "Flags for call: --input FILE|-  --data JSON  --language RU|EN|TR|zh-Hans  --timeout 30s  --base-url URL")
+	fmt.Fprintln(w, "Set OZON_CLIENT_ID and OZON_API_KEY before calling. Flags must precede service and method.")
+}
+
+func service(client *ozon.Client, name string) (reflect.Value, string, error) {
+	v := reflect.ValueOf(client).Elem()
+	t := v.Type()
+	for i := 0; i < t.NumField(); i++ {
+		if strings.EqualFold(t.Field(i).Name, name) {
+			return v.Field(i), t.Field(i).Name, nil
+		}
+	}
+	return reflect.Value{}, "", fmt.Errorf("unknown service %q (use ozon list)", name)
+}
+
+func list(args []string, out io.Writer) error {
+	client := ozon.NewClient("", "", nil)
+	v := reflect.ValueOf(client).Elem()
+	var selectedName string
+	if len(args) == 1 {
+		var err error
+		v, selectedName, err = service(client, args[0])
+		if err != nil {
+			return err
+		}
+	}
+	var lines []string
+	add := func(name string, svc reflect.Value) {
+		t := svc.Type()
+		for i := 0; i < t.NumMethod(); i++ {
+			m := t.Method(i)
+			if !validMethod(svc.Method(i).Type()) {
+				continue
+			}
+			line := name + "." + m.Name
+			if m.Type.NumIn() == 3 { // receiver, context, request
+				line += " " + m.Type.In(2).String()
+			}
+			lines = append(lines, line)
+		}
+	}
+	if len(args) == 1 {
+		add(selectedName, v)
+	} else {
+		clientValue := reflect.ValueOf(client).Elem()
+		for i := 0; i < clientValue.NumField(); i++ {
+			add(clientValue.Type().Field(i).Name, clientValue.Field(i))
+		}
+	}
+	sort.Strings(lines)
+	for _, line := range lines {
+		if _, err := fmt.Fprintln(out, line); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validMethod(t reflect.Type) bool {
+	if t.NumIn() < 1 || t.NumIn() > 2 || t.In(0) != contextType {
+		return false
+	}
+	if t.NumIn() == 2 && (t.In(1).Kind() != reflect.Ptr || t.In(1).Elem().Kind() != reflect.Struct) {
+		return false
+	}
+	if t.NumOut() < 1 || t.NumOut() > 2 || t.Out(t.NumOut()-1) != errorType {
+		return false
+	}
+	return t.NumOut() == 1 || t.Out(0).Kind() == reflect.Ptr
+}
+
+func call(ctx context.Context, args []string, getenv func(string) string, stdin io.Reader, stdout, stderr io.Writer) error {
+	fs := flag.NewFlagSet("call", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	input := fs.String("input", "", "JSON file, or - for stdin")
+	data := fs.String("data", "", "inline JSON request")
+	language := fs.String("language", "", "response language: RU, EN, TR, zh-Hans")
+	timeout := fs.Duration("timeout", 30*time.Second, "request timeout")
+	baseURL := fs.String("base-url", "", "API base URL")
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+	if fs.NArg() != 2 {
+		return errors.New("usage: ozon call [flags] <service> <method>")
+	}
+	if *input != "" && *data != "" {
+		return errors.New("--input and --data cannot be used together")
+	}
+	if *timeout <= 0 {
+		return errors.New("--timeout must be positive")
+	}
+	lang, err := parseLanguage(*language)
+	if err != nil {
+		return err
+	}
+	clientID, apiKey := getenv("OZON_CLIENT_ID"), getenv("OZON_API_KEY")
+	if clientID == "" || apiKey == "" {
+		return errors.New("OZON_CLIENT_ID and OZON_API_KEY must be set")
+	}
+	client := ozon.NewClient(clientID, apiKey, &ozon.ClientOptions{BaseURL: *baseURL, Timeout: *timeout})
+	svc, serviceName, err := service(client, fs.Arg(0))
+	if err != nil {
+		return err
+	}
+	method := svc.MethodByName(fs.Arg(1))
+	if !method.IsValid() || !validMethod(method.Type()) {
+		return fmt.Errorf("unknown method %s.%s (use ozon list %s)", serviceName, fs.Arg(1), serviceName)
+	}
+	var values []reflect.Value
+	ctx, cancel := context.WithTimeout(ctx, *timeout)
+	defer cancel()
+	ctx = ozon.WithLanguage(ctx, lang)
+	values = append(values, reflect.ValueOf(ctx))
+	if method.Type().NumIn() == 2 {
+		if *input == "" && *data == "" {
+			return fmt.Errorf("%s.%s requires --input or --data", serviceName, fs.Arg(1))
+		}
+		body, err := readInput(*input, *data, stdin)
+		if err != nil {
+			return err
+		}
+		if len(bytes.TrimSpace(body)) == 0 || bytes.TrimSpace(body)[0] != '{' {
+			return errors.New("request must be a JSON object")
+		}
+		req := reflect.New(method.Type().In(1).Elem())
+		decoder := json.NewDecoder(bytes.NewReader(body))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(req.Interface()); err != nil {
+			return fmt.Errorf("decode request: %w", err)
+		}
+		if err := decoder.Decode(new(interface{})); err != io.EOF {
+			return errors.New("request must contain exactly one JSON value")
+		}
+		values = append(values, req)
+	} else if *input != "" || *data != "" {
+		return fmt.Errorf("%s.%s does not accept a request body", serviceName, fs.Arg(1))
+	}
+	result := method.Call(values)
+	if !result[len(result)-1].IsNil() {
+		return result[len(result)-1].Interface().(error)
+	}
+	if len(result) == 1 {
+		_, err = fmt.Fprintln(stdout, `{"ok":true}`)
+		return err
+	}
+	encoder := json.NewEncoder(stdout)
+	encoder.SetIndent("", "  ")
+	return encoder.Encode(result[0].Interface())
+}
+
+func readInput(path, data string, stdin io.Reader) ([]byte, error) {
+	if data != "" {
+		return []byte(data), nil
+	}
+	var reader io.Reader = stdin
+	if path != "-" {
+		file, err := os.Open(path)
+		if err != nil {
+			return nil, err
+		}
+		defer file.Close()
+		reader = file
+	}
+	return io.ReadAll(reader)
+}
+
+func parseLanguage(value string) (ozon.Language, error) {
+	switch strings.ToLower(value) {
+	case "", "default":
+		return ozon.LanguageDefault, nil
+	case "ru":
+		return ozon.LanguageRU, nil
+	case "en":
+		return ozon.LanguageEN, nil
+	case "tr":
+		return ozon.LanguageTR, nil
+	case "zh-hans":
+		return ozon.LanguageZHHans, nil
+	default:
+		return 0, fmt.Errorf("unsupported language %q", value)
+	}
+}
