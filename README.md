@@ -82,7 +82,7 @@ ozon list --json Product
 ozon describe Product GetProductList
 ```
 
-`list --json` prints callable methods and request/response types. `describe` prints the method's request and response JSON Schemas plus `call` command arguments. Neither command needs credentials or SDK source files.
+`list --json` prints callable methods and request/response types. `describe` prints the method's request and response JSON Schemas plus `call` command arguments. Both include a `deprecated` boolean and a `deprecation` note for old methods. Neither command needs credentials or SDK source files.
 
 Interactive terminal sessions show an ASCII wordmark. JSON commands and redirected output stay free of the banner for scripts and AI agents.
 
