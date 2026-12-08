@@ -39,6 +39,43 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdin i
 			return errors.New("usage: ozon list [service]")
 		}
 		return list(args[1:], stdout)
+	case "config-path":
+		if len(args) != 1 {
+			return errors.New("usage: ozon config-path")
+		}
+		path, err := configPath("", getenv)
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprintln(stdout, path)
+		return err
+	case "profiles":
+		fs := flag.NewFlagSet("profiles", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		configFile := fs.String("config", "", "profile config path")
+		if err := fs.Parse(args[1:]); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				return nil
+			}
+			return err
+		}
+		if fs.NArg() != 0 {
+			return errors.New("usage: ozon profiles [--config FILE]")
+		}
+		path, err := configPath(*configFile, getenv)
+		if err != nil {
+			return err
+		}
+		config, err := readProfiles(path)
+		if err != nil {
+			return err
+		}
+		for _, name := range profileNames(config) {
+			if _, err := fmt.Fprintln(stdout, name); err != nil {
+				return err
+			}
+		}
+		return nil
 	case "call":
 		return call(ctx, args[1:], getenv, stdin, stdout, stderr)
 	default:
@@ -49,9 +86,12 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdin i
 func usage(w io.Writer) {
 	fmt.Fprintln(w, "Usage:")
 	fmt.Fprintln(w, "  ozon list [service]")
+	fmt.Fprintln(w, "  ozon config-path")
+	fmt.Fprintln(w, "  ozon profiles [--config FILE]")
 	fmt.Fprintln(w, "  ozon call [flags] <service> <method>")
-	fmt.Fprintln(w, "Flags for call: --input FILE|-  --data JSON  --language RU|EN|TR|zh-Hans  --timeout 30s  --base-url URL")
-	fmt.Fprintln(w, "Set OZON_CLIENT_ID and OZON_API_KEY before calling. Flags must precede service and method.")
+	fmt.Fprintln(w, "Flags for call: --profile NAME  --config FILE  --input FILE|-  --data JSON")
+	fmt.Fprintln(w, "                --language RU|EN|TR|zh-Hans  --timeout 30s  --base-url URL")
+	fmt.Fprintln(w, "Set OZON_CLIENT_ID and OZON_API_KEY, or use a named profile. Flags must precede service and method.")
 }
 
 func service(client *ozon.Client, name string) (reflect.Value, string, error) {
@@ -126,6 +166,8 @@ func call(ctx context.Context, args []string, getenv func(string) string, stdin 
 	fs.SetOutput(stderr)
 	input := fs.String("input", "", "JSON file, or - for stdin")
 	data := fs.String("data", "", "inline JSON request")
+	profile := fs.String("profile", getenv("OZON_PROFILE"), "named credential profile")
+	configFile := fs.String("config", "", "profile config path")
 	language := fs.String("language", "", "response language: RU, EN, TR, zh-Hans")
 	timeout := fs.Duration("timeout", 30*time.Second, "request timeout")
 	baseURL := fs.String("base-url", "", "API base URL")
@@ -148,9 +190,9 @@ func call(ctx context.Context, args []string, getenv func(string) string, stdin 
 	if err != nil {
 		return err
 	}
-	clientID, apiKey := getenv("OZON_CLIENT_ID"), getenv("OZON_API_KEY")
-	if clientID == "" || apiKey == "" {
-		return errors.New("OZON_CLIENT_ID and OZON_API_KEY must be set")
+	clientID, apiKey, err := credentialsFor(*profile, *configFile, getenv)
+	if err != nil {
+		return err
 	}
 	client := ozon.NewClient(clientID, apiKey, &ozon.ClientOptions{BaseURL: *baseURL, Timeout: *timeout})
 	svc, serviceName, err := service(client, fs.Arg(0))

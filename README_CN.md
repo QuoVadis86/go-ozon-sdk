@@ -54,19 +54,40 @@ func main() {
 
 ## 命令行调用
 
-在仓库根目录运行 CLI，无需安装额外依赖。`list` 不需要凭证：
+没有 Go 的使用者可从 [Releases](https://github.com/QuoVadis86/go-ozon-sdk/releases) 下载对应系统和架构的 `ozon-版本-系统-架构` 压缩包，解压后运行 `ozon`（Windows 为 `ozon.exe`）。将程序加入 `PATH` 后可直接使用下面的 `ozon` 命令；否则在 macOS/Linux 上写 `./ozon`，在 Windows PowerShell 中写 `.\ozon.exe`。发布版本 tag 时会自动构建 Linux、macOS、Windows 的 amd64/arm64 可执行文件及 SHA-256 校验文件。源码使用者也可在仓库根目录将下列 `ozon` 替换为 `go run ./cmd/ozon`。
+
+`list` 不需要凭证：
 
 ```bash
-go run ./cmd/ozon list
-go run ./cmd/ozon list product
+ozon list
+ozon list product
 ```
 
 调用 API 前，在当前环境中设置 `OZON_CLIENT_ID` 和 `OZON_API_KEY`。方法名可从 `list` 输出中查找，响应以 JSON 写入标准输出：
 
 ```bash
-go run ./cmd/ozon call Seller SellerInfo
-echo '{"filter":{},"limit":10}' | go run ./cmd/ozon call --input - Product GetProductList
-go run ./cmd/ozon call --input request.json --language zh-Hans Product GetProductList
+ozon call Seller SellerInfo
+echo '{"filter":{},"limit":10}' | ozon call --input - Product GetProductList
+ozon call --input request.json --language zh-Hans Product GetProductList
+```
+
+有多套凭据时，在 `ozon config-path` 输出的位置创建只供本人读取的 JSON 文件（Unix 系统执行 `chmod 600 文件路径`）：
+
+```json
+{
+  "profiles": {
+    "shop-a": {"client_id": "店铺A的ID", "api_key": "店铺A的密钥"},
+    "shop-b": {"client_id": "店铺B的ID", "api_key": "店铺B的密钥"}
+  }
+}
+```
+
+该文件包含明文密钥，请保存在用户配置目录，勿提交到仓库。`ozon profiles` 只列出名称。指定 `--profile shop-a` 时使用该 profile 的凭据；未指定时继续使用环境变量。可用 `OZON_PROFILE` 设置默认 profile，用 `--config FILE` 或 `OZON_CONFIG` 指定其他配置文件：
+
+```bash
+ozon profiles
+ozon call --profile shop-a Seller SellerInfo
+ozon call --profile shop-b --input request.json Product GetProductList
 ```
 
 也可使用 `--data '{"limit":10}'` 传入 JSON；`--timeout 10s` 设置超时，`--base-url URL` 指向自定义 API 地址。标志须写在服务名和方法名之前。需要请求参数的方法必须传入 JSON 对象；无请求参数的方法不能传入请求体。CLI 复用 SDK 的请求、响应类型与错误处理；成功且无响应体的方法输出 `{"ok":true}`。

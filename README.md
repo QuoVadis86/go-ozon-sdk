@@ -54,19 +54,40 @@ func main() {
 
 ## Command line
 
-Run the CLI from the repository root. Listing methods does not require credentials:
+Users without Go can download the archive for their OS and architecture from [Releases](https://github.com/QuoVadis86/go-ozon-sdk/releases), extract it, and run `ozon` (`ozon.exe` on Windows). Add it to `PATH` to use the commands below directly; otherwise use `./ozon` on macOS/Linux or `.\ozon.exe` in Windows PowerShell. Version tags build Linux, macOS, and Windows amd64/arm64 binaries and a SHA-256 checksum file. From the repository root, developers with Go can replace `ozon` below with `go run ./cmd/ozon`.
+
+Listing methods does not require credentials:
 
 ```bash
-go run ./cmd/ozon list
-go run ./cmd/ozon list product
+ozon list
+ozon list product
 ```
 
 Set `OZON_CLIENT_ID` and `OZON_API_KEY` in your environment before calling the API. Use the service and method names shown by `list`; responses are written as JSON to standard output:
 
 ```bash
-go run ./cmd/ozon call Seller SellerInfo
-echo '{"filter":{},"limit":10}' | go run ./cmd/ozon call --input - Product GetProductList
-go run ./cmd/ozon call --input request.json --language zh-Hans Product GetProductList
+ozon call Seller SellerInfo
+echo '{"filter":{},"limit":10}' | ozon call --input - Product GetProductList
+ozon call --input request.json --language zh-Hans Product GetProductList
+```
+
+For multiple credential sets, create a JSON file at the location printed by `ozon config-path`. Restrict it to your account (`chmod 600 FILE` on Unix):
+
+```json
+{
+  "profiles": {
+    "shop-a": {"client_id": "SHOP_A_ID", "api_key": "SHOP_A_KEY"},
+    "shop-b": {"client_id": "SHOP_B_ID", "api_key": "SHOP_B_KEY"}
+  }
+}
+```
+
+This file contains plaintext secrets: keep it in your user config directory and out of the repository. `ozon profiles` prints names only. `--profile shop-a` selects its credentials; without a profile, the CLI continues to use the environment variables. Set `OZON_PROFILE` for a default profile, or use `--config FILE` / `OZON_CONFIG` for a different config file:
+
+```bash
+ozon profiles
+ozon call --profile shop-a Seller SellerInfo
+ozon call --profile shop-b --input request.json Product GetProductList
 ```
 
 You can also pass `--data '{"limit":10}'`, set `--timeout 10s`, or select a custom API address with `--base-url URL`. Put flags before the service and method. Methods with a request parameter require a JSON object; methods without one reject request input. The CLI uses the SDK's typed requests, responses, and errors. Successful methods without a response body print `{"ok":true}`.
