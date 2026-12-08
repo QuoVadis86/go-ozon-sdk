@@ -88,7 +88,7 @@ ozon describe Product GetProductList
 
 `ozon update` downloads and verifies the latest CLI for your platform from GitHub Releases, then replaces the installed executable; `--check` only checks versions. Install v0.8.2 or later once, then future updates take one command. The executable's directory must be writable by your user. Development builds started with `go run` support only `--check`.
 
-Interactive terminal sessions show an ASCII wordmark. JSON commands and redirected output stay free of the banner for scripts and AI agents.
+Running `ozon` without arguments in an interactive terminal shows the ASCII wordmark and usage. Help, subcommands, and redirected output stay free of the banner for scripts and AI agents.
 
 ### Call the API
 
