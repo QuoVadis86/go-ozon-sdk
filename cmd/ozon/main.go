@@ -46,6 +46,8 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdin i
 		}
 		_, err := fmt.Fprintln(stdout, version)
 		return err
+	case "update":
+		return runUpdate(ctx, args[1:], stdout)
 	case "list":
 		return listCommand(args[1:], stdout, stderr)
 	case "describe":
@@ -74,6 +76,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdin i
 func usage(w io.Writer) {
 	fmt.Fprintln(w, "Usage:")
 	fmt.Fprintln(w, "  ozon version")
+	fmt.Fprintln(w, "  ozon update [--check]  (update the installed CLI from GitHub Releases)")
 	fmt.Fprintln(w, "  ozon list [service]")
 	fmt.Fprintln(w, "  ozon list --json [service]")
 	fmt.Fprintln(w, "  ozon describe <service> <method>  (JSON request and response schemas)")
