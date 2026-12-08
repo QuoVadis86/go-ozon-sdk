@@ -19,6 +19,8 @@ type methodInfo struct {
 	Service      string `json:"service"`
 	Method       string `json:"method"`
 	Description  string `json:"description,omitempty"`
+	Deprecated   bool   `json:"deprecated"`
+	Deprecation  string `json:"deprecation,omitempty"`
 	RequestType  string `json:"request_type,omitempty"`
 	ResponseType string `json:"response_type,omitempty"`
 	HasRequest   bool   `json:"has_request"`
@@ -49,6 +51,13 @@ var docs = func() cliMetadata {
 
 func methodDetails(serviceName string, method reflect.Method, bound reflect.Value) methodInfo {
 	info := methodInfo{Service: serviceName, Method: method.Name, Description: docs.Methods[strings.ToLower(serviceName)+"."+method.Name]}
+	for _, paragraph := range strings.Split(info.Description, "\n\n") {
+		if paragraph = strings.TrimSpace(paragraph); strings.HasPrefix(paragraph, "Deprecated: ") {
+			info.Deprecated = true
+			info.Deprecation = strings.TrimPrefix(paragraph, "Deprecated: ")
+			break
+		}
+	}
 	t := bound.Type()
 	if t.NumIn() == 2 {
 		info.HasRequest = true
