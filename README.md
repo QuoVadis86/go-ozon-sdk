@@ -118,7 +118,7 @@ printf '%s\n' '{"filter":{},"limit":10}' | ozon call --input - Product GetProduc
 
 Encrypted profiles also work with piped JSON input without a prompt. Other options include `--language zh-Hans`, `--timeout 10s`, and `--base-url URL`.
 
-The vault can be reopened on the same OS installation by the same user. An OS reinstall, machine identity change, or another user account may require adding the credentials again. Machine identifiers are accessible locally, so this encryption protects against casual disclosure of a copied config file, not against someone with access to the machine.
+The CLI encrypts credentials with a machine-bound key. The same user can reinstall the CLI and read the vault automatically, without a password.
 
 ## License
 
