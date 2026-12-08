@@ -26,10 +26,10 @@ var version = "dev"
 func main() {
 	args := os.Args[1:]
 	if shouldShowBanner(args, term.IsTerminal(int(os.Stdout.Fd())), term.IsTerminal(int(os.Stderr.Fd()))) {
-		fmt.Fprint(os.Stderr, startupBanner)
+		fmt.Fprint(os.Stdout, startupBanner)
 	}
 	if err := run(context.Background(), args, os.Getenv, os.Stdin, os.Stdout, os.Stderr); err != nil {
-		fmt.Fprintln(os.Stderr, "ozon:", err)
+		_ = writeCLIError(os.Stderr, err)
 		os.Exit(1)
 	}
 }
@@ -83,9 +83,9 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  ozon call [flags] <service> <method>")
 	fmt.Fprintln(w, "Profile add/set flags: --client-id ID  --api-key-env NAME  --config FILE")
 	fmt.Fprintln(w, "Profiles are encrypted with a key derived from this machine and user; no password is needed.")
-	fmt.Fprintln(w, "Flags for call: --profile NAME  --config FILE  --input FILE|-  --data JSON  --dry-run")
+	fmt.Fprintln(w, "Flags for call: --profile NAME  --config FILE  --input FILE|-  --data JSON  --output FILE  --dry-run")
 	fmt.Fprintln(w, "                --language RU|EN|TR|zh-Hans  --timeout 30s  --base-url URL")
-	fmt.Fprintln(w, "Save a request in a JSON file and pass --input FILE; save the response with > response.json.")
+	fmt.Fprintln(w, "Use --output FILE to save a successful response without creating an empty file on failure.")
 	fmt.Fprintln(w, "Set OZON_CLIENT_ID and OZON_API_KEY, or use an encrypted profile. Flags must precede service and method.")
 	fmt.Fprintln(w, "AI workflow: list --json, describe a method, then call with --input - and JSON on stdin.")
 }
@@ -157,21 +157,18 @@ func validMethod(t reflect.Type) bool {
 	return t.NumOut() == 1 || t.Out(0).Kind() == reflect.Ptr
 }
 
-func call(ctx context.Context, args []string, getenv func(string) string, stdin io.Reader, stdout, stderr io.Writer) error {
+func call(ctx context.Context, args []string, getenv func(string) string, stdin io.Reader, stdout, _ io.Writer) error {
 	fs := flag.NewFlagSet("call", flag.ContinueOnError)
-	fs.SetOutput(stderr)
 	input := fs.String("input", "", "JSON file, or - for stdin")
 	data := fs.String("data", "", "inline JSON request")
+	output := fs.String("output", "", "save a successful JSON response to a new file")
 	dryRun := fs.Bool("dry-run", false, "validate and print the request without calling the API")
 	profile := fs.String("profile", getenv("OZON_PROFILE"), "named credential profile")
 	configFile := fs.String("config", "", "profile config path")
 	language := fs.String("language", "", "response language: RU, EN, TR, zh-Hans")
 	timeout := fs.Duration("timeout", 30*time.Second, "request timeout")
 	baseURL := fs.String("base-url", "", "API base URL")
-	if err := fs.Parse(args); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return nil
-		}
+	if helped, err := parseFlags(fs, args, stdout); helped || err != nil {
 		return err
 	}
 	if fs.NArg() != 2 {
@@ -179,6 +176,9 @@ func call(ctx context.Context, args []string, getenv func(string) string, stdin 
 	}
 	if *input != "" && *data != "" {
 		return errors.New("--input and --data cannot be used together")
+	}
+	if *dryRun && *output != "" {
+		return errors.New("--dry-run and --output cannot be used together")
 	}
 	if *timeout <= 0 {
 		return errors.New("--timeout must be positive")
@@ -247,17 +247,35 @@ func call(ctx context.Context, args []string, getenv func(string) string, stdin 
 			Request json.RawMessage `json:"request"`
 		}{Service: serviceName, Method: fs.Arg(1), Request: request})
 	}
+	var saved *responseOutput
+	if *output != "" {
+		saved, err = prepareResponseOutput(*output)
+		if err != nil {
+			return err
+		}
+		defer saved.cleanup()
+	}
 	result := method.Call(values)
 	if !result[len(result)-1].IsNil() {
 		return result[len(result)-1].Interface().(error)
 	}
+	var response []byte
 	if len(result) == 1 {
-		_, err = fmt.Fprintln(stdout, `{"ok":true}`)
-		return err
+		response = []byte("{\"ok\":true}\n")
+	} else {
+		response, err = json.MarshalIndent(result[0].Interface(), "", "  ")
+		if err != nil {
+			return err
+		}
+		response = append(response, '\n')
 	}
-	encoder := json.NewEncoder(stdout)
-	encoder.SetIndent("", "  ")
-	return encoder.Encode(result[0].Interface())
+	if saved != nil {
+		if err := saved.commit(response); err != nil {
+			return err
+		}
+	}
+	_, err = stdout.Write(response)
+	return err
 }
 
 func readInput(path, data string, stdin io.Reader) ([]byte, error) {
