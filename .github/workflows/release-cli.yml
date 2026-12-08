@@ -24,6 +24,10 @@ jobs:
         with:
           go-version: '1.26.x'
           cache: false
+      - name: Check embedded CLI metadata
+        run: |
+          go run scripts/cli_metadata.go
+          git diff --exit-code -- cmd/ozon/metadata.json
       - name: Test SDK
         run: env -u OZON_CLIENT_ID -u OZON_API_KEY go test ./...
       - name: Build CLI archives

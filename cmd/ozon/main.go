@@ -35,10 +35,9 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdin i
 	}
 	switch args[0] {
 	case "list":
-		if len(args) > 2 {
-			return errors.New("usage: ozon list [service]")
-		}
-		return list(args[1:], stdout)
+		return listCommand(args[1:], stdout, stderr)
+	case "describe":
+		return describe(args[1:], stdout)
 	case "config-path":
 		if len(args) != 1 {
 			return errors.New("usage: ozon config-path")
@@ -63,6 +62,8 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdin i
 func usage(w io.Writer) {
 	fmt.Fprintln(w, "Usage:")
 	fmt.Fprintln(w, "  ozon list [service]")
+	fmt.Fprintln(w, "  ozon list --json [service]")
+	fmt.Fprintln(w, "  ozon describe <service> <method>  (JSON request and response schemas)")
 	fmt.Fprintln(w, "  ozon config-path")
 	fmt.Fprintln(w, "  ozon profile add|set|list|remove [flags] [name]")
 	fmt.Fprintln(w, "  ozon profiles [--config FILE]  (alias for profile list)")
@@ -72,6 +73,7 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "Flags for call: --profile NAME  --config FILE  --input FILE|-  --data JSON")
 	fmt.Fprintln(w, "                --language RU|EN|TR|zh-Hans  --timeout 30s  --base-url URL")
 	fmt.Fprintln(w, "Set OZON_CLIENT_ID and OZON_API_KEY, or use an encrypted profile. Flags must precede service and method.")
+	fmt.Fprintln(w, "AI workflow: list --json, describe a method, then call with --input - and JSON on stdin.")
 }
 
 func service(client *ozon.Client, name string) (reflect.Value, string, error) {
@@ -190,7 +192,7 @@ func call(ctx context.Context, args []string, getenv func(string) string, stdin 
 	values = append(values, reflect.ValueOf(ctx))
 	if method.Type().NumIn() == 2 {
 		if *input == "" && *data == "" {
-			return fmt.Errorf("%s.%s requires --input or --data", serviceName, fs.Arg(1))
+			return fmt.Errorf("%s.%s requires --input or --data (inspect with ozon describe %s %s)", serviceName, fs.Arg(1), serviceName, fs.Arg(1))
 		}
 		body, err := readInput(*input, *data, stdin)
 		if err != nil {
@@ -203,7 +205,7 @@ func call(ctx context.Context, args []string, getenv func(string) string, stdin 
 		decoder := json.NewDecoder(bytes.NewReader(body))
 		decoder.DisallowUnknownFields()
 		if err := decoder.Decode(req.Interface()); err != nil {
-			return fmt.Errorf("decode request: %w", err)
+			return fmt.Errorf("decode request: %w (inspect with ozon describe %s %s)", err, serviceName, fs.Arg(1))
 		}
 		if err := decoder.Decode(new(interface{})); err != io.EOF {
 			return errors.New("request must contain exactly one JSON value")

@@ -77,9 +77,11 @@ Download the archive for your OS and architecture from [Releases](https://github
 ozon help
 ozon list
 ozon list Product
+ozon list --json Product
+ozon describe Product GetProductList
 ```
 
-`list` shows callable methods and request types without requiring credentials.
+`list --json` prints callable methods and request/response types. `describe` prints the method's request and response JSON Schemas plus `call` command arguments. Neither command needs credentials or SDK source files.
 
 ### Call the API
 
@@ -109,14 +111,15 @@ Profiles can be used without an unlock prompt. For non-interactive addition, use
 
 ### For AI agents and scripts
 
-The CLI exposes a discoverable method list, JSON requests, and JSON responses, so an agent can use the SDK without writing a Go program for each operation. With environment credentials set:
+An agent with only the CLI executable can follow: discover a method, inspect its JSON fields, then call it. Run `ozon list --json Product`, then `ozon describe Product GetProductList`, and use the `request_schema` to build the request. `describe` also returns `response_schema` and a `call` argument array. With environment credentials set:
 
 ```bash
-ozon list Product
+ozon list --json Product
+ozon describe Product GetProductList
 printf '%s\n' '{"filter":{},"limit":10}' | ozon call --input - Product GetProductList
 ```
 
-Encrypted profiles also work with piped JSON input without a prompt. Other options include `--language zh-Hans`, `--timeout 10s`, and `--base-url URL`.
+Encrypted profiles also work with piped JSON input without a prompt. Request decoding errors point to the corresponding `describe` command. Schemas show SDK JSON fields, descriptions, and known enum values; consult the Ozon API for required fields. Other options include `--language zh-Hans`, `--timeout 10s`, and `--base-url URL`.
 
 The CLI encrypts credentials with a machine-bound key. The same user can reinstall the CLI and read the vault automatically, without a password.
 

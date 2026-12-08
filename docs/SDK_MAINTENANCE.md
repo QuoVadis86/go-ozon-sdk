@@ -24,7 +24,7 @@ python3 scripts/swagger_diff.py /tmp/ozon-swagger-before.json origin/swagger.jso
 
 ## 2. 更新生成代码，但保护公开 API
 
-运行 `go run gen.go`。随后检查生成变动，尤其是 `service.go` 删除的方法、公开方法的参数/返回类型、`types.go` 删除或改名的类型及字段：
+运行 `go run gen.go`，然后运行 `go run scripts/cli_metadata.go` 更新 CLI 内嵌的方法说明、字段注释和枚举值。独立 CLI 的 `describe` 命令依赖 `cmd/ozon/metadata.json`，不能让它落后于生成的 SDK 类型。随后检查生成变动，尤其是 `service.go` 删除的方法、公开方法的参数/返回类型、`types.go` 删除或改名的类型及字段：
 
 ```sh
 git diff -- '*/service.go' | rg '^[+-]func '
@@ -75,6 +75,7 @@ git diff -- '*/types.go' | rg '^[+-]type '
 
 ```sh
 go test gen.go gen_order_test.go
+go run scripts/cli_metadata.go
 env -u OZON_CLIENT_ID -u OZON_API_KEY go test ./...
 git diff --check
 ```

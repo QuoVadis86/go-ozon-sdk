@@ -42,6 +42,99 @@ func TestList(t *testing.T) {
 	}
 }
 
+func TestMachineReadableDiscovery(t *testing.T) {
+	noCredentials := func(string) string { return "" }
+	var out bytes.Buffer
+	if err := run(context.Background(), []string{"list", "--json", "Product"}, noCredentials, nil, &out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	var methods []methodInfo
+	if err := json.Unmarshal(out.Bytes(), &methods); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, method := range methods {
+		if method.Service != "Product" {
+			t.Fatalf("unexpected service: %s", method.Service)
+		}
+		if method.Method == "GetProductList" {
+			found = method.HasRequest && strings.Contains(method.RequestType, "V3GetProductListRequest") && strings.Contains(method.ResponseType, "V3GetProductListResponse")
+		}
+	}
+	if !found {
+		t.Fatal("method signature not discoverable")
+	}
+	out.Reset()
+	if err := run(context.Background(), []string{"describe", "product", "getproductlist"}, noCredentials, nil, &out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	var detail struct {
+		methodInfo
+		RequestSchema  map[string]interface{} `json:"request_schema"`
+		ResponseSchema map[string]interface{} `json:"response_schema"`
+		Call           []string               `json:"call"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &detail); err != nil {
+		t.Fatal(err)
+	}
+	props := detail.RequestSchema["properties"].(map[string]interface{})
+	if props["limit"].(map[string]interface{})["type"] != "integer" || props["filter"] == nil {
+		t.Fatalf("request schema: %v", props)
+	}
+	if props["limit"].(map[string]interface{})["description"] == nil {
+		t.Fatal("request field description is missing")
+	}
+	defs := detail.RequestSchema["$defs"].(map[string]interface{})
+	filter := defs["product.V3GetProductListRequestFilter"].(map[string]interface{})["properties"].(map[string]interface{})
+	visibility := filter["visibility"].(map[string]interface{})
+	if len(visibility["enum"].([]interface{})) == 0 {
+		t.Fatal("known enum values are missing")
+	}
+	responseProps := detail.ResponseSchema["properties"].(map[string]interface{})
+	if responseProps["result"] == nil || detail.RequestSchema["$defs"] == nil || detail.ResponseSchema["$defs"] == nil {
+		t.Fatal("nested request/response types are missing")
+	}
+	if strings.Join(detail.Call, " ") != "ozon call --input - Product GetProductList" {
+		t.Fatalf("call instructions: %v", detail.Call)
+	}
+	out.Reset()
+	if err := run(context.Background(), []string{"describe", "Seller", "SellerInfo"}, noCredentials, nil, &out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	detail = struct {
+		methodInfo
+		RequestSchema  map[string]interface{} `json:"request_schema"`
+		ResponseSchema map[string]interface{} `json:"response_schema"`
+		Call           []string               `json:"call"`
+	}{}
+	if err := json.Unmarshal(out.Bytes(), &detail); err != nil || detail.HasRequest || detail.RequestSchema != nil {
+		t.Fatalf("bodyless method: %v, %v", detail, err)
+	}
+	if err := run(context.Background(), []string{"describe", "Seller", "NotAMethod"}, noCredentials, nil, &out, io.Discard); err == nil {
+		t.Fatal("unknown method accepted")
+	}
+}
+
+func TestEveryListedMethodCanBeDescribed(t *testing.T) {
+	var out bytes.Buffer
+	if err := run(context.Background(), []string{"list", "--json"}, credentials, nil, &out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	var methods []methodInfo
+	if err := json.Unmarshal(out.Bytes(), &methods); err != nil {
+		t.Fatal(err)
+	}
+	for _, method := range methods {
+		out.Reset()
+		if err := run(context.Background(), []string{"describe", method.Service, method.Method}, credentials, nil, &out, io.Discard); err != nil {
+			t.Fatalf("%s.%s: %v", method.Service, method.Method, err)
+		}
+		if !json.Valid(out.Bytes()) {
+			t.Fatalf("%s.%s returned invalid JSON", method.Service, method.Method)
+		}
+	}
+}
+
 func TestCallTypedRequest(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v3/product/list" || r.Method != http.MethodPost {
