@@ -15,6 +15,7 @@ func TestBannerOnlyForHumanReadableTerminalCommands(t *testing.T) {
 		{[]string{"list", "--json", "Product"}, true, true, false},
 		{[]string{"describe", "Product", "GetProductList"}, true, true, false},
 		{[]string{"call", "Seller", "SellerInfo"}, true, true, false},
+		{[]string{"version"}, true, true, false},
 		{[]string{"help"}, false, true, false},
 		{[]string{"help"}, true, false, false},
 	}

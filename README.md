@@ -75,6 +75,7 @@ Download the archive for your OS and architecture from [Releases](https://github
 
 ```bash
 ozon help
+ozon version
 ozon list
 ozon list Product
 ozon list --json Product
@@ -95,6 +96,16 @@ ozon call --input request.json Product GetProductList
 ```
 
 Methods with a request body accept a JSON object. `--input -` reads standard input, while `--data` accepts inline JSON. Successful responses go to standard output; errors go to standard error with a nonzero exit code. Put flags before the service and method names.
+
+Use files and shell redirection to save both the request and response without an extra CLI flag:
+
+```bash
+printf '%s\n' '{"filter":{},"limit":10}' > request.json
+ozon call --dry-run --input request.json Product GetProductList  # Preview without an API call
+ozon call --input request.json Product GetProductList > response.json
+```
+
+The request file can be reused for another call. On success, the response file contains standard JSON; failures still go to standard error. `--dry-run` needs no credentials and makes no network request, so you can inspect the SDK-encoded request first. `ozon version` identifies the release you are running.
 
 ### Multiple shops: add credentials with a command
 

@@ -3,11 +3,11 @@ package main
 import "strings"
 
 const startupBanner = `
-   ____   ___          ___  _____  ___  _   _
-  / ___| / _ \   ___  / _ \|__  / / _ \| \ | |
- | |  _ | | | | |___|| | | | / / | | | |  \| |
- | |_| || |_| |      | |_| |/ /_ | |_| | |\  |
-  \____| \___/        \___//____| \___/|_| \_|
+   ____ _____        ____  ____  ____  ____
+  / __ ` + "`" + `/ __ \______/ __ \/_  / / __ \/ __ \
+ / /_/ / /_/ /_____/ /_/ / / /_/ /_/ / / / /
+ \__, /\____/      \____/ /___/\____/_/ /_/
+/____/
 
 `
 
@@ -20,7 +20,7 @@ func shouldShowBanner(args []string, stdoutTTY, stderrTTY bool) bool {
 		return true
 	}
 	switch args[0] {
-	case "call", "describe", "config-path":
+	case "call", "describe", "config-path", "version", "--version":
 		return false
 	case "list":
 		for _, arg := range args[1:] {

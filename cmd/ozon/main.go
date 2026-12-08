@@ -21,6 +21,7 @@ import (
 
 var contextType = reflect.TypeOf((*context.Context)(nil)).Elem()
 var errorType = reflect.TypeOf((*error)(nil)).Elem()
+var version = "dev"
 
 func main() {
 	args := os.Args[1:]
@@ -39,6 +40,12 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdin i
 		return nil
 	}
 	switch args[0] {
+	case "version", "--version":
+		if len(args) != 1 {
+			return errors.New("usage: ozon version")
+		}
+		_, err := fmt.Fprintln(stdout, version)
+		return err
 	case "list":
 		return listCommand(args[1:], stdout, stderr)
 	case "describe":
@@ -66,6 +73,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdin i
 
 func usage(w io.Writer) {
 	fmt.Fprintln(w, "Usage:")
+	fmt.Fprintln(w, "  ozon version")
 	fmt.Fprintln(w, "  ozon list [service]")
 	fmt.Fprintln(w, "  ozon list --json [service]")
 	fmt.Fprintln(w, "  ozon describe <service> <method>  (JSON request and response schemas)")
@@ -75,8 +83,9 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  ozon call [flags] <service> <method>")
 	fmt.Fprintln(w, "Profile add/set flags: --client-id ID  --api-key-env NAME  --config FILE")
 	fmt.Fprintln(w, "Profiles are encrypted with a key derived from this machine and user; no password is needed.")
-	fmt.Fprintln(w, "Flags for call: --profile NAME  --config FILE  --input FILE|-  --data JSON")
+	fmt.Fprintln(w, "Flags for call: --profile NAME  --config FILE  --input FILE|-  --data JSON  --dry-run")
 	fmt.Fprintln(w, "                --language RU|EN|TR|zh-Hans  --timeout 30s  --base-url URL")
+	fmt.Fprintln(w, "Save a request in a JSON file and pass --input FILE; save the response with > response.json.")
 	fmt.Fprintln(w, "Set OZON_CLIENT_ID and OZON_API_KEY, or use an encrypted profile. Flags must precede service and method.")
 	fmt.Fprintln(w, "AI workflow: list --json, describe a method, then call with --input - and JSON on stdin.")
 }
@@ -153,6 +162,7 @@ func call(ctx context.Context, args []string, getenv func(string) string, stdin 
 	fs.SetOutput(stderr)
 	input := fs.String("input", "", "JSON file, or - for stdin")
 	data := fs.String("data", "", "inline JSON request")
+	dryRun := fs.Bool("dry-run", false, "validate and print the request without calling the API")
 	profile := fs.String("profile", getenv("OZON_PROFILE"), "named credential profile")
 	configFile := fs.String("config", "", "profile config path")
 	language := fs.String("language", "", "response language: RU, EN, TR, zh-Hans")
@@ -177,9 +187,12 @@ func call(ctx context.Context, args []string, getenv func(string) string, stdin 
 	if err != nil {
 		return err
 	}
-	clientID, apiKey, err := credentialsFor(*profile, *configFile, getenv)
-	if err != nil {
-		return err
+	var clientID, apiKey string
+	if !*dryRun {
+		clientID, apiKey, err = credentialsFor(*profile, *configFile, getenv)
+		if err != nil {
+			return err
+		}
 	}
 	client := ozon.NewClient(clientID, apiKey, &ozon.ClientOptions{BaseURL: *baseURL, Timeout: *timeout})
 	svc, serviceName, err := service(client, fs.Arg(0))
@@ -218,6 +231,21 @@ func call(ctx context.Context, args []string, getenv func(string) string, stdin 
 		values = append(values, req)
 	} else if *input != "" || *data != "" {
 		return fmt.Errorf("%s.%s does not accept a request body", serviceName, fs.Arg(1))
+	}
+	if *dryRun {
+		request := json.RawMessage("null")
+		if len(values) == 2 {
+			encoded, err := json.Marshal(values[1].Interface())
+			if err != nil {
+				return fmt.Errorf("encode request: %w", err)
+			}
+			request = encoded
+		}
+		return writeJSON(stdout, struct {
+			Service string          `json:"service"`
+			Method  string          `json:"method"`
+			Request json.RawMessage `json:"request"`
+		}{Service: serviceName, Method: fs.Arg(1), Request: request})
 	}
 	result := method.Call(values)
 	if !result[len(result)-1].IsNil() {
