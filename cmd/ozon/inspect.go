@@ -60,14 +60,10 @@ func methodDetails(serviceName string, method reflect.Method, bound reflect.Valu
 	return info
 }
 
-func listCommand(args []string, out, stderr io.Writer) error {
+func listCommand(args []string, out, _ io.Writer) error {
 	fs := flag.NewFlagSet("list", flag.ContinueOnError)
-	fs.SetOutput(stderr)
 	asJSON := fs.Bool("json", false, "print machine-readable method signatures")
-	if err := fs.Parse(args); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return nil
-		}
+	if helped, err := parseFlags(fs, args, out); helped || err != nil {
 		return err
 	}
 	if fs.NArg() > 1 {

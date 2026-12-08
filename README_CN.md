@@ -95,17 +95,21 @@ ozon call Seller SellerInfo
 ozon call --input request.json Product GetProductList
 ```
 
-需要请求体的方法接收 JSON 对象。`--input -` 从标准输入读取，`--data` 可直接传 JSON；成功响应写入标准输出，错误写入标准错误并返回非零退出码。标志应放在服务名与方法名之前。
+需要请求体的方法接收 JSON 对象。`--input -` 从标准输入读取，`--data` 可直接传 JSON；成功响应写入标准输出，错误以 JSON 写入标准错误并返回非零退出码。标志应放在服务名与方法名之前。
 
-保存请求参数和结果可以直接使用文件与终端重定向，无需额外的 CLI 选项：
+请求参数可保存在 JSON 文件中；使用 `--output` 保存成功响应：
 
 ```bash
 printf '%s\n' '{"filter":{},"limit":10}' > request.json
 ozon call --dry-run --input request.json Product GetProductList  # 只预览，不请求 API
-ozon call --input request.json Product GetProductList > response.json
+ozon call --output response.json --input request.json Product GetProductList
 ```
 
-`request.json` 可供下次调用复用；调用成功时，`response.json` 保存标准 JSON。失败信息仍写入标准错误。`--dry-run` 不需要凭据，也不会访问网络，可先检查 SDK 实际编码后的请求参数。`ozon version` 可确认正在运行的发布版本。
+`request.json` 可供下次调用复用。`--output` 仅在调用成功后创建 `response.json`，不会覆盖已有文件；结果仍写入标准输出。`--dry-run` 不需要凭据或网络，可先检查 SDK 编码后的请求参数。
+
+失败时不生成响应文件，而是在标准错误输出 `{"ok":false,"error":{"type":"api","message":"...","status_code":400,"code":7}}` 等 JSON。命令参数或 JSON 输入错误的 `type` 为 `cli`，不带 HTTP 状态码。
+
+直接使用 shell 的 `> response.json` 仍会在失败前创建空文件。通过 `go run` 启动时，Go 工具还会在失败后追加 `exit status 1`；需要纯 JSON 错误输出时请运行编译后的 `ozon`。`ozon version` 可确认正在运行的发布版本。
 
 ### 多店铺凭据：用命令添加，加密保存
 

@@ -95,17 +95,21 @@ ozon call Seller SellerInfo
 ozon call --input request.json Product GetProductList
 ```
 
-Methods with a request body accept a JSON object. `--input -` reads standard input, while `--data` accepts inline JSON. Successful responses go to standard output; errors go to standard error with a nonzero exit code. Put flags before the service and method names.
+Methods with a request body accept a JSON object. `--input -` reads standard input, while `--data` accepts inline JSON. Successful responses go to standard output; errors are JSON on standard error with a nonzero exit code. Put flags before the service and method names.
 
-Use files and shell redirection to save both the request and response without an extra CLI flag:
+Keep the request in a JSON file and save successful responses with `--output`:
 
 ```bash
 printf '%s\n' '{"filter":{},"limit":10}' > request.json
 ozon call --dry-run --input request.json Product GetProductList  # Preview without an API call
-ozon call --input request.json Product GetProductList > response.json
+ozon call --output response.json --input request.json Product GetProductList
 ```
 
-The request file can be reused for another call. On success, the response file contains standard JSON; failures still go to standard error. `--dry-run` needs no credentials and makes no network request, so you can inspect the SDK-encoded request first. `ozon version` identifies the release you are running.
+The request file can be reused for another call. `--output` creates `response.json` only after a successful call, refuses to overwrite an existing file, and still prints the response to standard output. `--dry-run` needs no credentials or network access to show the SDK-encoded request.
+
+On failure, no response file is created. Standard error contains JSON such as `{"ok":false,"error":{"type":"api","message":"...","status_code":400,"code":7}}`. Flag and JSON input errors use `type: "cli"` without an HTTP status.
+
+Shell redirection with `> response.json` still creates an empty file before the CLI runs. `go run` adds its own `exit status 1` line after failures; run the built `ozon` executable when parsing stderr as JSON. `ozon version` identifies the release you are running.
 
 ### Multiple shops: add credentials with a command
 

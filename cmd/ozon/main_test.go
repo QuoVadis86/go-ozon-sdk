@@ -7,6 +7,9 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -268,5 +271,67 @@ func TestCallReturnsAPIError(t *testing.T) {
 	err := run(context.Background(), []string{"call", "--base-url", server.URL, "seller", "SellerInfo"}, credentials, nil, &out, io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "denied") || out.Len() != 0 {
 		t.Fatalf("error: %v, stdout: %s", err, out.String())
+	}
+}
+
+func TestOutputFileOnlyAfterSuccessfulCall(t *testing.T) {
+	requests := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		if r.URL.Path == "/v1/seller/info" {
+			_, _ = io.WriteString(w, `{"company":{"name":"Example"}}`)
+			return
+		}
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = io.WriteString(w, `{"code":7,"message":"invalid limit"}`)
+	}))
+	defer server.Close()
+	dir := t.TempDir()
+	successPath := filepath.Join(dir, "nested", "response.json")
+	var out bytes.Buffer
+	if err := run(context.Background(), []string{"call", "--base-url", server.URL, "--output", successPath, "Seller", "SellerInfo"}, credentials, nil, &out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	stored, err := os.ReadFile(successPath)
+	if err != nil || !bytes.Equal(stored, out.Bytes()) || !json.Valid(stored) {
+		t.Fatalf("stored response: %v, %q", err, stored)
+	}
+	if runtime.GOOS != "windows" {
+		info, err := os.Stat(successPath)
+		if err != nil || info.Mode().Perm() != 0600 {
+			t.Fatalf("output permissions: %v, %v", info, err)
+		}
+	}
+	if err := run(context.Background(), []string{"call", "--base-url", server.URL, "--output", successPath, "Seller", "SellerInfo"}, credentials, nil, &out, io.Discard); err == nil || requests != 1 {
+		t.Fatalf("existing output was overwritten or call was sent: %v, %d", err, requests)
+	}
+	failurePath := filepath.Join(dir, "failure.json")
+	out.Reset()
+	err = run(context.Background(), []string{"call", "--base-url", server.URL, "--output", failurePath, "--data", `{"filter":{},"limit":-1}`, "Product", "GetProductList"}, credentials, nil, &out, io.Discard)
+	if err == nil || out.Len() != 0 {
+		t.Fatalf("failed call: %v, stdout: %q", err, out.String())
+	}
+	if _, err := os.Stat(failurePath); !os.IsNotExist(err) {
+		t.Fatalf("failure created response file: %v", err)
+	}
+	if err := run(context.Background(), []string{"call", "--dry-run", "--output", failurePath, "Seller", "SellerInfo"}, credentials, nil, &out, io.Discard); err == nil {
+		t.Fatal("dry-run accepted --output")
+	}
+}
+
+func TestFlagErrorsDoNotPolluteStructuredStderr(t *testing.T) {
+	var out, stderr bytes.Buffer
+	if err := run(context.Background(), []string{"call", "--unknown"}, credentials, nil, &out, &stderr); err == nil || stderr.Len() != 0 {
+		t.Fatalf("flag parsing wrote plain stderr: %q, %v", stderr.String(), err)
+	}
+	if err := run(context.Background(), []string{"profile", "add", "--unknown"}, credentials, nil, &out, &stderr); err == nil || stderr.Len() != 0 {
+		t.Fatalf("profile flag parsing wrote plain stderr: %q, %v", stderr.String(), err)
+	}
+	if err := run(context.Background(), []string{"list", "--unknown"}, credentials, nil, &out, &stderr); err == nil || stderr.Len() != 0 {
+		t.Fatalf("list flag parsing wrote plain stderr: %q, %v", stderr.String(), err)
+	}
+	out.Reset()
+	if err := run(context.Background(), []string{"call", "-h"}, credentials, nil, &out, &stderr); err != nil || !strings.Contains(out.String(), "-output") {
+		t.Fatalf("call help: %q, %v", out.String(), err)
 	}
 }
