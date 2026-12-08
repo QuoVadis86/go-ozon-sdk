@@ -718,6 +718,18 @@ func appendType(out *[]string, name string, s Schema, cache map[string]string, s
 		desc, _ := pvMap["description"].(string)
 		fn := toGoName(pn)
 		ft := resolveFieldType(pvMap, cache, schemas)
+		// Ozon also returns these documented objects as arrays. Keep the old
+		// public fields while adding array fields for the actual JSON shape.
+		if name == "GetUploadQuotaResponseTotal" && pn == "quota_by_category" {
+			*out = append(*out, "\tQuotaByCategory V4GetUploadQuotaResponseTotalQuotaByCategory `json:\"-\"` // First category, kept for SDK compatibility.")
+			*out = append(*out, "\tQuotaByCategories UploadQuotaByCategoryList `json:\"quota_by_category\"` // All category quotas returned by Ozon.")
+			continue
+		}
+		if name == "V4GetUploadQuotaResponse" && pn == "operation_limits" {
+			*out = append(*out, "\tOperationLimits V4GetUploadQuotaResponseOperationLimits `json:\"-\"` // First operation limit, kept for SDK compatibility.")
+			*out = append(*out, "\tOperationLimitsList UploadQuotaOperationLimitsList `json:\"operation_limits\"` // All operation limits returned by Ozon.")
+			continue
+		}
 		// Ozon returns fractional marketing action discounts despite the int32 Swagger schema.
 		if name == "MarketingAction" && pn == "value" {
 			ft = "float64"

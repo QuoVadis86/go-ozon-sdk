@@ -65,6 +65,8 @@ git diff -- '*/types.go' | rg '^[+-]type '
 
 `POST /v5/product/info/prices` 的 `MarketingAction.value` 在 Swagger 中是 `int32`，但真实响应可能是小数（如 `46.68`）。生成器应保留 `MarketingAction.Value float64` 的例外；`prices/marketing_action_test.go` 同时检查整数、小数和同页价格字段的解码。不能仅按 Swagger 的整数声明重新生成此字段。
 
+`POST /v4/product/info/limit` 的 `operation_limits` 和 `total.quota_by_category` 在当前 Swagger 中都引用单个 `object`，但 2026-12-08 授权账号的真实响应中两者都是对象数组。`gen.go` 为这两个字段保留旧的单对象公开字段，同时生成 `OperationLimitsList` 和 `QuotaByCategories` 两个完整列表字段；`product/upload_quota_json.go` 兼容单对象和数组输入，并把首个元素填回旧字段。`product/upload_quota_json_test.go` 覆盖两种形状。刷新 Swagger 时先核对上游是否修正，再决定是否调整生成器例外；不要让 CLI 因对象/数组不匹配而无法读取限额。
+
 **当前已知兼容风险：**2026 年 11 月快照把五个商品实例操作的标签从 `BetaMethod` 改到了 FBS，生成方法因此从 `beta.Service` 移入 `fbs.Service`；旧 `beta.Service` 入口在 v0.3.2 尚未补齐。后续维护者应在发布下一版前评估旧包的兼容包装及相关类型别名，不能把“接口路径没变”误判为“SDK 公共 API 没变”。
 
 ## 4. 语言行为不能被生成更新破坏

@@ -25,9 +25,10 @@ type V4GetUploadQuotaResponseTotalQuotaByCategory struct {
 
 // 品类限制。
 type GetUploadQuotaResponseTotal struct {
-	Limit           int64                                        `json:"limit"` // 在个人中心一共可以创建多少商品。若取值为 `-1`，表示无限制。
-	Usage           int64                                        `json:"usage"` // 多少商品已被创建。
-	QuotaByCategory V4GetUploadQuotaResponseTotalQuotaByCategory `json:"quota_by_category"`
+	Limit             int64                                        `json:"limit"`             // 在个人中心一共可以创建多少商品。若取值为 `-1`，表示无限制。
+	Usage             int64                                        `json:"usage"`             // 多少商品已被创建。
+	QuotaByCategory   V4GetUploadQuotaResponseTotalQuotaByCategory `json:"-"`                 // First category, kept for SDK compatibility.
+	QuotaByCategories UploadQuotaByCategoryList                    `json:"quota_by_category"` // All category quotas returned by Ozon.
 }
 
 // 创建商品的每日限制。
@@ -45,10 +46,11 @@ type GetUploadQuotaResponseDailyUpdate struct {
 }
 
 type V4GetUploadQuotaResponse struct {
-	DailyCreate     GetUploadQuotaResponseDailyCreate       `json:"daily_create"`
-	DailyUpdate     GetUploadQuotaResponseDailyUpdate       `json:"daily_update"`
-	OperationLimits V4GetUploadQuotaResponseOperationLimits `json:"operation_limits"`
-	Total           GetUploadQuotaResponseTotal             `json:"total"`
+	DailyCreate         GetUploadQuotaResponseDailyCreate       `json:"daily_create"`
+	DailyUpdate         GetUploadQuotaResponseDailyUpdate       `json:"daily_update"`
+	OperationLimits     V4GetUploadQuotaResponseOperationLimits `json:"-"`                // First operation limit, kept for SDK compatibility.
+	OperationLimitsList UploadQuotaOperationLimitsList          `json:"operation_limits"` // All operation limits returned by Ozon.
+	Total               GetUploadQuotaResponseTotal             `json:"total"`
 }
 
 // DeliverySchema values
