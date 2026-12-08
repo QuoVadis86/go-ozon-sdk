@@ -77,9 +77,11 @@ API 错误可用 `errors.As` 识别为 `*transport.APIError`，其中包含 HTTP
 ozon help
 ozon list
 ozon list Product
+ozon list --json Product
+ozon describe Product GetProductList
 ```
 
-`list` 会列出可调用的方法和请求类型，不需要凭据。
+`list --json` 输出可调用方法及请求、响应类型；`describe` 输出该方法的请求与响应 JSON Schema，并给出可执行的 `call` 命令参数。两者都不需要凭据，也不需要 SDK 源码。
 
 ### 调用 API
 
@@ -109,14 +111,15 @@ ozon profile remove shop-b    # 删除凭据
 
 ### 适合 AI Agent 与脚本
 
-CLI 提供可发现的方法列表、JSON 请求体和 JSON 响应，便于 Agent 通过命令调用 SDK，而不必为每个 API 编写 Go 程序。例如，在已设置环境变量凭据时：
+只有 CLI 可执行文件的 Agent 可按“发现方法 → 查看字段 → 调用”的顺序工作。先运行 `ozon list --json Product`，再运行 `ozon describe Product GetProductList`，根据 `request_schema` 中的 JSON 字段构造请求。`describe` 还返回 `response_schema` 和 `call` 参数数组。已设置环境变量凭据时，例如：
 
 ```bash
-ozon list Product
+ozon list --json Product
+ozon describe Product GetProductList
 printf '%s\n' '{"filter":{},"limit":10}' | ozon call --input - Product GetProductList
 ```
 
-加密 profile 也可以直接配合管道输入 JSON，无需额外交互。可选参数包括 `--language zh-Hans`、`--timeout 10s` 和 `--base-url URL`。
+加密 profile 也可以直接配合管道输入 JSON，无需额外交互。请求解析错误会提示对应的 `describe` 命令。Schema 展示 SDK 支持的 JSON 字段、说明与已知枚举值；具体必填条件仍以 Ozon API 为准。可选参数包括 `--language zh-Hans`、`--timeout 10s` 和 `--base-url URL`。
 
 CLI 使用本机专属密钥加密保存凭据；同一用户重装 CLI 后仍可自动读取，无需口令。
 
