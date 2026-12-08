@@ -1,30 +1,30 @@
-# Ozon Seller API Go SDK
+<p align="center">
+  <img src="assets/logo.png" alt="go-ozon" width="560">
+</p>
 
-[![Go Version](https://img.shields.io/badge/Go-1.18+-00ADD8?logo=go)](https://golang.org/dl/)
-[![Go Reference](https://pkg.go.dev/badge/github.com/QuoVadis86/go-ozon-sdk.svg)](https://pkg.go.dev/github.com/QuoVadis86/go-ozon-sdk)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+<h1 align="center">Go SDK and CLI for the Ozon Seller API</h1>
 
-[📖 中文文档](README_CN.md)
+<p align="center">
+  <a href="https://pkg.go.dev/github.com/QuoVadis86/go-ozon-sdk"><img src="https://pkg.go.dev/badge/github.com/QuoVadis86/go-ozon-sdk.svg" alt="Go Reference"></a>
+  <a href="https://github.com/QuoVadis86/go-ozon-sdk/releases"><img src="https://img.shields.io/github/v/release/QuoVadis86/go-ozon-sdk" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+</p>
 
-**go-ozon-sdk** is a Go client library for the [Ozon Seller API](https://docs.ozon.ru/api/seller/) — Ozon marketplace API for products, FBO/FBS orders, prices, stocks, warehouses, finance and reviews.  
-Covers **277 API endpoints** across **20 service modules** with **1284 Swagger schemas**.
+<p align="center"><a href="README_CN.md">简体中文</a> · <a href="https://github.com/QuoVadis86/go-ozon-sdk/releases">Download CLI</a></p>
 
-## Features
+This project offers two ways to use the Ozon Seller API: a typed Go SDK for applications and a standalone CLI for terminal scripts and AI agents. The CLI accepts JSON requests and returns JSON responses.
 
-- Complete coverage of Ozon Seller API (v1, v2, v3, v4, v5, v6)
-- Strongly-typed request/response structures
-- Built-in error handling with detailed API error types
-- Context support for cancellation and timeouts
-- No external dependencies beyond the Go standard library
-- Concurrent-safe transport with connection pooling
+## 1. Go SDK
 
-## Installation
+### Install
 
 ```bash
 go get github.com/QuoVadis86/go-ozon-sdk
 ```
 
-## Quick Start
+### First call
+
+Read credentials from the environment, create a client, and get seller information:
 
 ```go
 package main
@@ -33,180 +33,93 @@ import (
     "context"
     "fmt"
     "log"
+    "os"
 
     ozon "github.com/QuoVadis86/go-ozon-sdk"
 )
 
 func main() {
-    // Create client with your credentials
-    client := ozon.NewClient("your-client-id", "your-api-key", nil)
-
-    // Get seller information
-    ctx := context.Background()
-    info, err := client.Seller.SellerInfo(ctx)
+    client := ozon.NewClient(os.Getenv("OZON_CLIENT_ID"), os.Getenv("OZON_API_KEY"), nil)
+    info, err := client.Seller.SellerInfo(context.Background())
     if err != nil {
         log.Fatal(err)
     }
-    fmt.Printf("Company: %v\n", info.Company)
-    fmt.Printf("Premium: %v\n", info.Subscription)
+    fmt.Println(info.Company.Name)
 }
 ```
 
-## Command line
-
-Users without Go can download the archive for their OS and architecture from [Releases](https://github.com/QuoVadis86/go-ozon-sdk/releases), extract it, and run `ozon` (`ozon.exe` on Windows). Add it to `PATH` to use the commands below directly; otherwise use `./ozon` on macOS/Linux or `.\ozon.exe` in Windows PowerShell. Version tags build Linux, macOS, and Windows amd64/arm64 binaries and a SHA-256 checksum file. From the repository root, developers with Go can replace `ozon` below with `go run ./cmd/ozon`.
-
-Listing methods does not require credentials:
-
-```bash
-ozon list
-ozon list product
-```
-
-Set `OZON_CLIENT_ID` and `OZON_API_KEY` in your environment before calling the API. Use the service and method names shown by `list`; responses are written as JSON to standard output:
-
-```bash
-ozon call Seller SellerInfo
-echo '{"filter":{},"limit":10}' | ozon call --input - Product GetProductList
-ozon call --input request.json --language zh-Hans Product GetProductList
-```
-
-For multiple credential sets, create a JSON file at the location printed by `ozon config-path`. Restrict it to your account (`chmod 600 FILE` on Unix):
-
-```json
-{
-  "profiles": {
-    "shop-a": {"client_id": "SHOP_A_ID", "api_key": "SHOP_A_KEY"},
-    "shop-b": {"client_id": "SHOP_B_ID", "api_key": "SHOP_B_KEY"}
-  }
-}
-```
-
-This file contains plaintext secrets: keep it in your user config directory and out of the repository. `ozon profiles` prints names only. `--profile shop-a` selects its credentials; without a profile, the CLI continues to use the environment variables. Set `OZON_PROFILE` for a default profile, or use `--config FILE` / `OZON_CONFIG` for a different config file:
-
-```bash
-ozon profiles
-ozon call --profile shop-a Seller SellerInfo
-ozon call --profile shop-b --input request.json Product GetProductList
-```
-
-You can also pass `--data '{"limit":10}'`, set `--timeout 10s`, or select a custom API address with `--base-url URL`. Put flags before the service and method. Methods with a request parameter require a JSON object; methods without one reject request input. The CLI uses the SDK's typed requests, responses, and errors. Successful methods without a response body print `{"ok":true}`.
-
-## Response Language
-
-Use `WithLanguage` to send `x-o3-language` only for selected calls on the same client:
-
-```go
-client := ozon.NewClient("your-client-id", "your-api-key", nil)
-zhCtx := ozon.WithLanguage(ctx, ozon.LanguageZHHans)
-resp, err := client.Product.GetProductInfoList(zhCtx, req)
-```
-
-Calls using the original `ctx` remain unchanged. `ClientOptions.Language` can still set a client default; `WithLanguage` overrides it for calls using the derived context. `WithLanguage(ctx, ozon.LanguageDefault)` omits the header even when a client default is set.
-
-The available constants are `LanguageDefault`, `LanguageRU`, `LanguageEN`, `LanguageTR`, and `LanguageZHHans`. The SDK maps `LanguageZHHans` to the exact header value `zh-Hans`; the category API's `LanguageLanguageZHHans` is a separate request-body enum and cannot be used here.
-
-On `/v3/product/info/list`, this header can localize attribute names such as `items[].errors[].texts.attribute_name`. Error messages in `texts.message` may still be English or Russian. Handle errors using structured fields such as `errors[].code` and `attribute_id`.
-
-## API Coverage
-
-| Service | Endpoints | Description |
-|---------|-----------|-------------|
-| [Seller](./seller/service.go) | 3 | Account info, roles, API key info |
-| [Category](./category/service.go) | 4 | Category tree, attributes, values |
-| [Product](./product/service.go) | 20 | Create, update, list, archive products |
-| [Prices](./prices/service.go) | 10 | Prices, stocks, discounts |
-| [Barcode](./barcode/service.go) | 3 | Generate and bind barcodes |
-| [Warehouse](./warehouse/service.go) | 18 | Warehouse management, delivery methods |
-| [FBS](./fbs/service.go) | 42 | FBS orders, shipments, marks, delivery |
-| [FBO](./fbo/service.go) | 48 | FBO orders, supply requests, FBP drafts |
-| [Finance](./finance/service.go) | 6 | Financial reports, transactions |
-| [Promo](./promo/service.go) | 38 | Promotions, seller actions, pricing strategies |
-| [Pricing](./pricing/service.go) | 12 | Pricing strategies, competitors |
-| [Report](./report/service.go) | 8 | Report generation and management |
-| [Review](./review/service.go) | 16 | Reviews, questions and answers |
-| [Chat](./chat/service.go) | 6 | Customer chats |
-| [Returns](./returns/service.go) | 7 | Returns management (FBO, FBS, rFBS) |
-| [Pass](./pass/service.go) | 8 | Access passes |
-| [Rating](./rating/service.go) | 2 | Seller rating |
-| [Delivery](./delivery/service.go) | 2 | Delivery methods, polygons |
-| [Beta](./beta/service.go) | 17 | Beta methods, analytics, visibility |
-| [Premium](./premium/service.go) | 7 | Premium analytics, chat, finance |
-
-## Regenerating the SDK
-
-Save the latest Ozon Swagger JSON to `origin/swagger.json`, then run `go run gen.go`. The generator keeps the existing order of methods, types, and fields; new entries are appended in name order. Running it again with the same Swagger should leave the generated files unchanged.
-
-For endpoint diffs, compatibility rules, and release checks, follow the [SDK maintenance guide](docs/SDK_MAINTENANCE.md).
-
-## Examples
-
-### Manage Products
+Requests and responses use Go types. For example, to list products:
 
 ```go
 import "github.com/QuoVadis86/go-ozon-sdk/product"
 
-// Create or update products
-resp, err := client.Product.ImportProductsV3(ctx, &product.V3ImportProductsRequest{
-    Items: []product.V3ImportProductsRequestItem{
-        {
-            OfferID: "my-sku-001",
-            Name:    "Product Name",
-            Price:   "999.99",
-            CurrencyCode: "RUB",
-            // ... other fields
-        },
-    },
+resp, err := client.Product.GetProductList(ctx, &product.V3GetProductListRequest{
+    Limit: 10,
 })
 ```
 
-### Manage FBS Orders
+The third `NewClient` argument accepts optional timeout and HTTP client settings. For a single call with a chosen response language, derive a context:
 
 ```go
-import "github.com/QuoVadis86/go-ozon-sdk/fbs"
-
-// List FBS postings
-postings, err := client.FBS.PostingFbsList(ctx, &fbs.PostingV4PostingFbsListRequest{
-    Limit: 100,
-    Filter: fbs.PostingV4PostingFbsListRequestFilter{
-        Statuses: []string{"awaiting_deliver"},
-    },
-})
+zhCtx := ozon.WithLanguage(ctx, ozon.LanguageZHHans)
+resp, err := client.Product.GetProductInfoList(zhCtx, req)
 ```
 
-### Update Prices and Stocks
+Use `errors.As` to inspect API failures as `*transport.APIError`, including the HTTP status, API code, and message. The SDK covers products, categories, prices, stocks, FBO/FBS orders, warehouses, returns, finance, reports, promotions, reviews, chat, and other seller operations. Start with the [service fields on Client](client.go) to find the right package.
 
-```go
-import "github.com/QuoVadis86/go-ozon-sdk/prices"
+## 2. CLI
 
-// Update stocks
-stocksResp, err := client.Prices.ProductsStocksV2(ctx, &prices.V2ProductsStocksRequest{
-    Stocks: []prices.V2ProductsStocksRequestStock{
-        {
-            Stock:   50,
-            OfferID: "my-sku-001",
-            WarehouseID: 12345,
-        },
-    },
-})
+### Download and run
+
+Download the archive for your OS and architecture from [Releases](https://github.com/QuoVadis86/go-ozon-sdk/releases), extract it, and run `ozon` (`ozon.exe` on Windows). **The CLI does not require Go on the user's machine.** Add the executable to `PATH` to use the commands below; otherwise use `./ozon` on macOS/Linux or `.\ozon.exe` in Windows PowerShell.
+
+```bash
+ozon help
+ozon list
+ozon list Product
 ```
 
-## Error Handling
+`list` shows callable methods and request types without requiring credentials.
 
-All API errors return `*transport.APIError` with status code and error details:
+### Call the API
 
-```go
-import "github.com/QuoVadis86/go-ozon-sdk/transport"
+For one credential pair, set the `OZON_CLIENT_ID` and `OZON_API_KEY` environment variables:
 
-resp, err := client.Product.ImportProductsV3(ctx, req)
-if err != nil {
-    var apiErr *transport.APIError
-    if errors.As(err, &apiErr) {
-        fmt.Printf("Error %d: %s\n", apiErr.Code, apiErr.Message)
-    }
-}
+```bash
+ozon call Seller SellerInfo
+ozon call --input request.json Product GetProductList
 ```
+
+Methods with a request body accept a JSON object. `--input -` reads standard input, while `--data` accepts inline JSON. Successful responses go to standard output; errors go to standard error with a nonzero exit code. Put flags before the service and method names.
+
+### Multiple shops: add credentials with a command
+
+The CLI creates and manages the vault; there is no config file to edit. It derives the same encryption key from the machine identity and current user on every run, including after reinstalling the CLI. No vault password is needed. Client ID and API key are entered without terminal echo. The profile list is encrypted with AES-GCM, and the vault uses mode `600` on Unix.
+
+```bash
+ozon profile add shop-a
+ozon profile add shop-b
+ozon profile list
+ozon call --profile shop-a Seller SellerInfo
+ozon profile set shop-a       # Update credentials
+ozon profile remove shop-b    # Delete credentials
+```
+
+Profiles can be used without an unlock prompt. For non-interactive addition, use `--client-id ID --api-key-env ENV_NAME` to avoid placing the API key on the command line. `OZON_PROFILE` sets the default profile; `OZON_CONFIG` or `--config FILE` selects another vault path. Without a profile, the original `OZON_CLIENT_ID` and `OZON_API_KEY` variables still work.
+
+### For AI agents and scripts
+
+The CLI exposes a discoverable method list, JSON requests, and JSON responses, so an agent can use the SDK without writing a Go program for each operation. With environment credentials set:
+
+```bash
+ozon list Product
+printf '%s\n' '{"filter":{},"limit":10}' | ozon call --input - Product GetProductList
+```
+
+Encrypted profiles also work with piped JSON input without a prompt. Other options include `--language zh-Hans`, `--timeout 10s`, and `--base-url URL`.
+
+The vault can be reopened on the same OS installation by the same user. An OS reinstall, machine identity change, or another user account may require adding the credentials again. Machine identifiers are accessible locally, so this encryption protects against casual disclosure of a copied config file, not against someone with access to the machine.
 
 ## License
 
-MIT
+MIT.
