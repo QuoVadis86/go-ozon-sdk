@@ -16,13 +16,18 @@ import (
 	"time"
 
 	ozon "github.com/QuoVadis86/go-ozon-sdk"
+	"golang.org/x/term"
 )
 
 var contextType = reflect.TypeOf((*context.Context)(nil)).Elem()
 var errorType = reflect.TypeOf((*error)(nil)).Elem()
 
 func main() {
-	if err := run(context.Background(), os.Args[1:], os.Getenv, os.Stdin, os.Stdout, os.Stderr); err != nil {
+	args := os.Args[1:]
+	if shouldShowBanner(args, term.IsTerminal(int(os.Stdout.Fd())), term.IsTerminal(int(os.Stderr.Fd()))) {
+		fmt.Fprint(os.Stderr, startupBanner)
+	}
+	if err := run(context.Background(), args, os.Getenv, os.Stdin, os.Stdout, os.Stderr); err != nil {
 		fmt.Fprintln(os.Stderr, "ozon:", err)
 		os.Exit(1)
 	}
