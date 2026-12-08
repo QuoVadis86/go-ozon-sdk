@@ -19,10 +19,10 @@ for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 wi
   target_arch=${target#*/}
   archive_name="ozon-$version-$target_os-$target_arch"
   if [[ $target_os == windows ]]; then
-    CGO_ENABLED=0 GOOS=$target_os GOARCH=$target_arch go build -trimpath -ldflags='-s -w' -o "$build_dir/ozon.exe" ./cmd/ozon
+    CGO_ENABLED=0 GOOS=$target_os GOARCH=$target_arch go build -trimpath -ldflags="-s -w -X main.version=$version" -o "$build_dir/ozon.exe" ./cmd/ozon
     zip -q -j "$release_dir/$archive_name.zip" "$build_dir/ozon.exe"
   else
-    CGO_ENABLED=0 GOOS=$target_os GOARCH=$target_arch go build -trimpath -ldflags='-s -w' -o "$build_dir/ozon" ./cmd/ozon
+    CGO_ENABLED=0 GOOS=$target_os GOARCH=$target_arch go build -trimpath -ldflags="-s -w -X main.version=$version" -o "$build_dir/ozon" ./cmd/ozon
     tar -C "$build_dir" -czf "$release_dir/$archive_name.tar.gz" ozon
   fi
 done

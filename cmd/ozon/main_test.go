@@ -162,6 +162,54 @@ func TestCallTypedRequest(t *testing.T) {
 	}
 }
 
+func TestDryRunValidatesWithoutCredentialsOrNetwork(t *testing.T) {
+	requests := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+	}))
+	defer server.Close()
+	noCredentials := func(string) string { return "" }
+	var out bytes.Buffer
+	err := run(context.Background(), []string{"call", "--dry-run", "--base-url", server.URL, "--data", `{"filter":{},"limit":10}`, "Product", "GetProductList"}, noCredentials, nil, &out, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var preview struct {
+		Service string          `json:"service"`
+		Method  string          `json:"method"`
+		Request json.RawMessage `json:"request"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &preview); err != nil {
+		t.Fatal(err)
+	}
+	var request struct {
+		Limit int64 `json:"limit"`
+	}
+	if err := json.Unmarshal(preview.Request, &request); err != nil || preview.Service != "Product" || preview.Method != "GetProductList" || request.Limit != 10 {
+		t.Fatalf("preview: %+v, %v", preview, err)
+	}
+	if requests != 0 {
+		t.Fatal("dry run contacted the API")
+	}
+	out.Reset()
+	if err := run(context.Background(), []string{"call", "--dry-run", "Seller", "SellerInfo"}, noCredentials, nil, &out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `"request": null`) {
+		t.Fatalf("bodyless preview: %s", out.String())
+	}
+	if err := run(context.Background(), []string{"call", "--dry-run", "--data", `{"unknown":1}`, "Product", "GetProductList"}, noCredentials, nil, &out, io.Discard); err == nil {
+		t.Fatal("invalid request accepted by dry run")
+	}
+}
+
+func TestVersion(t *testing.T) {
+	var out bytes.Buffer
+	if err := run(context.Background(), []string{"version"}, credentials, nil, &out, io.Discard); err != nil || out.String() != version+"\n" {
+		t.Fatalf("version: %q, %v", out.String(), err)
+	}
+}
+
 func TestCallNoBodyAndErrorOnly(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
