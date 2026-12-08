@@ -83,6 +83,8 @@ ozon describe Product GetProductList
 
 `list --json` 输出可调用方法及请求、响应类型；`describe` 输出该方法的请求与响应 JSON Schema，并给出可执行的 `call` 命令参数。两者都不需要凭据，也不需要 SDK 源码。
 
+在交互终端启动 CLI 时会显示字符画字标；JSON 命令和重定向输出不会混入字标，便于脚本与 AI Agent 解析。
+
 ### 调用 API
 
 只有一套凭据时，设置 `OZON_CLIENT_ID` 和 `OZON_API_KEY` 环境变量：
