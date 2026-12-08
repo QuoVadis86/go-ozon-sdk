@@ -20,7 +20,7 @@ func shouldShowBanner(args []string, stdoutTTY, stderrTTY bool) bool {
 		return true
 	}
 	switch args[0] {
-	case "call", "describe", "config-path", "version", "--version":
+	case "call", "describe", "config-path", "version", "--version", "update":
 		return false
 	case "list":
 		for _, arg := range args[1:] {

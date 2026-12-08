@@ -76,6 +76,8 @@ API 错误可用 `errors.As` 识别为 `*transport.APIError`，其中包含 HTTP
 ```bash
 ozon help
 ozon version
+ozon update --check
+ozon update
 ozon list
 ozon list Product
 ozon list --json Product
@@ -83,6 +85,8 @@ ozon describe Product GetProductList
 ```
 
 `list --json` 输出可调用方法及请求、响应类型；`describe` 输出该方法的请求与响应 JSON Schema，并给出可执行的 `call` 命令参数。两者都包含 `deprecated` 布尔字段；旧方法还会给出 `deprecation` 说明。无需凭据或 SDK 源码即可查看。
+
+`ozon update` 从 GitHub Releases 下载并校验当前系统的最新 CLI，然后替换已安装的程序；`--check` 只检查版本。首次请安装 v0.8.2 或更新版本，之后更新只需一条命令。安装目录需要当前用户有写权限；通过 `go run` 启动的开发版只能使用 `--check`。
 
 在交互终端启动 CLI 时会显示字符画字标；JSON 命令和重定向输出不会混入字标，便于脚本与 AI Agent 解析。
 
