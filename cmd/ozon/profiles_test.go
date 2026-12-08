@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -13,83 +14,157 @@ import (
 	"testing"
 )
 
-func writeProfileConfig(t *testing.T, mode os.FileMode, content string) string {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "config.json")
-	if err := os.WriteFile(path, []byte(content), mode); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chmod(path, mode); err != nil {
-		t.Fatal(err)
-	}
-	return path
-}
-
-func TestProfileSelectionAndListing(t *testing.T) {
-	path := writeProfileConfig(t, 0600, `{"profiles":{"shop-b":{"client_id":"b-id","api_key":"b-key"},"shop-a":{"client_id":"a-id","api_key":"a-key"}}}`)
-	getenv := func(key string) string {
+func testProfileEnv(path string) func(string) string {
+	return func(key string) string {
 		switch key {
 		case "OZON_CONFIG":
 			return path
-		case "OZON_PROFILE":
-			return "shop-b"
+		case "SHOP_A_KEY":
+			return "a-secret"
+		case "SHOP_B_KEY":
+			return "b-secret"
 		default:
 			return credentials(key)
 		}
 	}
-	var out bytes.Buffer
-	if err := run(context.Background(), []string{"profiles"}, getenv, nil, &out, io.Discard); err != nil {
+}
+
+func TestEncryptedProfileLifecycle(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "nested", "config.json")
+	getenv := testProfileEnv(path)
+	var out, stderr bytes.Buffer
+	for _, args := range [][]string{
+		{"profile", "add", "--client-id", "b-id", "--api-key-env", "SHOP_B_KEY", "shop-b"},
+		{"profile", "add", "--client-id", "a-id", "--api-key-env", "SHOP_A_KEY", "shop-a"},
+	} {
+		out.Reset()
+		if err := run(context.Background(), args, getenv, nil, &out, &stderr); err != nil {
+			t.Fatal(err)
+		}
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if out.String() != "shop-a\nshop-b\n" {
-		t.Fatalf("profile names: %q", out.String())
+	for _, secret := range []string{"a-secret", "b-secret", "shop-a", "shop-b"} {
+		if bytes.Contains(data, []byte(secret)) {
+			t.Fatalf("vault contains plaintext %q", secret)
+		}
+	}
+	if !json.Valid(data) {
+		t.Fatal("vault is not JSON")
+	}
+	if runtime.GOOS != "windows" {
+		info, err := os.Stat(path)
+		if err != nil || info.Mode().Perm() != 0600 {
+			t.Fatalf("vault mode: %v, %v", info, err)
+		}
 	}
 	out.Reset()
-	if err := run(context.Background(), []string{"config-path"}, getenv, nil, &out, io.Discard); err != nil || strings.TrimSpace(out.String()) != path {
-		t.Fatalf("config path: %q, %v", out.String(), err)
+	if err := run(context.Background(), []string{"profile", "list"}, getenv, nil, &out, &stderr); err != nil || out.String() != "shop-a\nshop-b\n" {
+		t.Fatalf("profiles: %q, %v", out.String(), err)
 	}
-	seen := make(chan string, 2)
+	seen := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		seen <- r.Header.Get("Client-Id") + ":" + r.Header.Get("Api-Key")
 		_, _ = io.WriteString(w, `{}`)
 	}))
 	defer server.Close()
-	out.Reset()
-	if err := run(context.Background(), []string{"call", "--base-url", server.URL, "seller", "SellerInfo"}, getenv, nil, &out, io.Discard); err != nil {
+	if err := run(context.Background(), []string{"call", "--base-url", server.URL, "--profile", "shop-a", "seller", "SellerInfo"}, getenv, nil, &out, &stderr); err != nil {
 		t.Fatal(err)
 	}
-	if got := <-seen; got != "b-id:b-key" {
-		t.Fatalf("default profile credentials: %q", got)
+	if got := <-seen; got != "a-id:a-secret" {
+		t.Fatalf("wrong credentials: %q", got)
 	}
-	if strings.Contains(out.String(), "b-key") {
-		t.Fatal("response contains a credential")
+	if err := run(context.Background(), []string{"profile", "add", "--client-id", "x", "--api-key-env", "SHOP_A_KEY", "shop-a"}, getenv, nil, &out, &stderr); err == nil {
+		t.Fatal("duplicate profile was accepted")
 	}
-	out.Reset()
-	if err := run(context.Background(), []string{"call", "--base-url", server.URL, "--profile", "shop-a", "--config", path, "seller", "SellerInfo"}, getenv, nil, &out, io.Discard); err != nil {
+	if err := run(context.Background(), []string{"profile", "set", "--client-id", "new-id", "--api-key-env", "SHOP_A_KEY", "shop-a"}, getenv, nil, &out, &stderr); err != nil {
 		t.Fatal(err)
 	}
-	if got := <-seen; got != "a-id:a-key" {
-		t.Fatalf("explicit profile credentials: %q", got)
+	if err := run(context.Background(), []string{"call", "--base-url", server.URL, "--profile", "shop-a", "seller", "SellerInfo"}, getenv, nil, &out, &stderr); err != nil {
+		t.Fatal(err)
+	}
+	if got := <-seen; got != "new-id:a-secret" {
+		t.Fatalf("updated credentials: %q", got)
+	}
+	if err := run(context.Background(), []string{"profile", "remove", "shop-b"}, getenv, nil, &out, &stderr); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if err := run(context.Background(), []string{"profiles"}, getenv, nil, &out, &stderr); err != nil || out.String() != "shop-a\n" {
+		t.Fatalf("profiles after remove: %q, %v", out.String(), err)
 	}
 }
 
-func TestProfileErrors(t *testing.T) {
-	missing := writeProfileConfig(t, 0600, `{"profiles":{"shop-a":{"client_id":"a-id","api_key":"a-key"}}}`)
-	if _, _, err := credentialsFor("unknown", missing, credentials); err == nil || !strings.Contains(err.Error(), "unknown profile") {
-		t.Fatalf("unknown profile error: %v", err)
+func TestMachineKeyAndTamper(t *testing.T) {
+	localKey, err := machineKey()
+	if err != nil {
+		t.Fatal(err)
 	}
-	incomplete := writeProfileConfig(t, 0600, `{"profiles":{"shop-a":{"client_id":"a-id"}}}`)
-	if _, _, err := credentialsFor("shop-a", incomplete, credentials); err == nil || !strings.Contains(err.Error(), "needs client_id and api_key") {
-		t.Fatalf("incomplete profile error: %v", err)
+	repeatedKey, err := machineKey()
+	if err != nil || !bytes.Equal(localKey, repeatedKey) {
+		t.Fatalf("local machine key changed between initializations: %v", err)
 	}
-	invalid := writeProfileConfig(t, 0600, `{"profiles":{}} {}`)
-	if _, err := readProfiles(invalid); err == nil {
-		t.Fatal("expected invalid JSON error")
+	first := deriveMachineKey("machine-a", "user-a")
+	if !bytes.Equal(first, deriveMachineKey("machine-a", "user-a")) {
+		t.Fatal("machine key changed for the same machine and user")
 	}
-	if runtime.GOOS != "windows" {
-		insecure := writeProfileConfig(t, 0644, `{"profiles":{}}`)
-		if _, err := readProfiles(insecure); err == nil || !strings.Contains(err.Error(), "chmod 600") {
-			t.Fatalf("insecure file error: %v", err)
-		}
+	if bytes.Equal(first, deriveMachineKey("machine-b", "user-a")) || bytes.Equal(first, deriveMachineKey("machine-a", "user-b")) {
+		t.Fatal("machine key did not change with machine or user")
+	}
+	path := filepath.Join(t.TempDir(), "config.json")
+	config := profileConfig{Profiles: map[string]profileCredentials{"shop": {ClientID: "id", APIKey: "secret"}}}
+	if err := saveVault(path, config); err != nil {
+		t.Fatal(err)
+	}
+	if recovered, err := loadVault(path); err != nil || recovered.Profiles["shop"].APIKey != "secret" {
+		t.Fatalf("same machine cannot recover credentials: %v", err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var envelope vaultFile
+	if err := json.Unmarshal(data, &envelope); err != nil {
+		t.Fatal(err)
+	}
+	changed := "A"
+	if envelope.Ciphertext[0] == 'A' {
+		changed = "B"
+	}
+	envelope.Ciphertext = changed + envelope.Ciphertext[1:]
+	data, _ = json.Marshal(envelope)
+	if err := os.WriteFile(path, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loadVault(path); err == nil {
+		t.Fatal("tampered vault accepted")
+	}
+}
+
+func TestPlaintextProfilesRejected(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(path, []byte(`{"profiles":{}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loadVault(path); err == nil || !strings.Contains(err.Error(), "not encrypted") {
+		t.Fatalf("plaintext detection: %v", err)
+	}
+}
+
+func TestVaultRejectsInsecurePermissions(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows uses ACLs")
+	}
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(path, []byte(`{}`), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(path, 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loadVault(path); err == nil || !strings.Contains(err.Error(), "chmod 600") {
+		t.Fatalf("insecure vault error: %v", err)
 	}
 }

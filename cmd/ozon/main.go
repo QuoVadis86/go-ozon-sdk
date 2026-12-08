@@ -50,32 +50,9 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdin i
 		_, err = fmt.Fprintln(stdout, path)
 		return err
 	case "profiles":
-		fs := flag.NewFlagSet("profiles", flag.ContinueOnError)
-		fs.SetOutput(stderr)
-		configFile := fs.String("config", "", "profile config path")
-		if err := fs.Parse(args[1:]); err != nil {
-			if errors.Is(err, flag.ErrHelp) {
-				return nil
-			}
-			return err
-		}
-		if fs.NArg() != 0 {
-			return errors.New("usage: ozon profiles [--config FILE]")
-		}
-		path, err := configPath(*configFile, getenv)
-		if err != nil {
-			return err
-		}
-		config, err := readProfiles(path)
-		if err != nil {
-			return err
-		}
-		for _, name := range profileNames(config) {
-			if _, err := fmt.Fprintln(stdout, name); err != nil {
-				return err
-			}
-		}
-		return nil
+		return runProfile(append([]string{"list"}, args[1:]...), getenv, stdout, stderr)
+	case "profile":
+		return runProfile(args[1:], getenv, stdout, stderr)
 	case "call":
 		return call(ctx, args[1:], getenv, stdin, stdout, stderr)
 	default:
@@ -87,11 +64,14 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "Usage:")
 	fmt.Fprintln(w, "  ozon list [service]")
 	fmt.Fprintln(w, "  ozon config-path")
-	fmt.Fprintln(w, "  ozon profiles [--config FILE]")
+	fmt.Fprintln(w, "  ozon profile add|set|list|remove [flags] [name]")
+	fmt.Fprintln(w, "  ozon profiles [--config FILE]  (alias for profile list)")
 	fmt.Fprintln(w, "  ozon call [flags] <service> <method>")
+	fmt.Fprintln(w, "Profile add/set flags: --client-id ID  --api-key-env NAME  --config FILE")
+	fmt.Fprintln(w, "Profiles are encrypted with a key derived from this machine and user; no password is needed.")
 	fmt.Fprintln(w, "Flags for call: --profile NAME  --config FILE  --input FILE|-  --data JSON")
 	fmt.Fprintln(w, "                --language RU|EN|TR|zh-Hans  --timeout 30s  --base-url URL")
-	fmt.Fprintln(w, "Set OZON_CLIENT_ID and OZON_API_KEY, or use a named profile. Flags must precede service and method.")
+	fmt.Fprintln(w, "Set OZON_CLIENT_ID and OZON_API_KEY, or use an encrypted profile. Flags must precede service and method.")
 }
 
 func service(client *ozon.Client, name string) (reflect.Value, string, error) {
