@@ -142,7 +142,7 @@ var (
 		"FinanceAPI": "finance", "ReportAPI": "report",
 		"Promos": "promo", "PromosBeta": "promo", "SellerActions": "promo",
 		"PricingStrategyAPI": "pricing",
-		"ReviewAPI":          "review", "Questions&Answers": "review",
+		"ReviewAPI":          "review", "ReviewAPIBeta": "review", "Questions&Answers": "review",
 		"ChatAPI": "chat", "Notification": "notification",
 		"ReturnsAPI": "returns", "RFBSReturnsAPI": "returns",
 		"ReturnAPI": "returns", "CancellationAPI": "returns",
@@ -718,6 +718,17 @@ func appendType(out *[]string, name string, s Schema, cache map[string]string, s
 		desc, _ := pvMap["description"].(string)
 		fn := toGoName(pn)
 		ft := resolveFieldType(pvMap, cache, schemas)
+		// Preserve the old public status fields while reflecting the newer
+		// textual FBP status response in a separate field when needed.
+		if name == "PostingV1GetFbpPostingResponsePosting" && pn == "status" {
+			*out = append(*out, "\tStatus int64 `json:\"-\"` // Legacy numeric status from the previous Swagger.")
+			*out = append(*out, "\tStatusText string `json:\"status\"` // Textual status returned by Ozon.")
+			continue
+		}
+		preserveStringStatus := (name == "PostingV1GetFbpPostingResponsePosting" && pn == "substatus") || (name == "PostingV1PostingFbpListResponsePostings" && pn == "status")
+		if preserveStringStatus {
+			ft = "string"
+		}
 		// Ozon also returns these documented objects as arrays. Keep the old
 		// public fields while adding array fields for the actual JSON shape.
 		if name == "GetUploadQuotaResponseTotal" && pn == "quota_by_category" {
@@ -734,7 +745,7 @@ func appendType(out *[]string, name string, s Schema, cache map[string]string, s
 		if name == "MarketingAction" && pn == "value" {
 			ft = "float64"
 		}
-		if ft == "string" && extractEnumValues(desc) != nil {
+		if ft == "string" && extractEnumValues(desc) != nil && !preserveStringStatus {
 			typeName := shortEnumTypeName(name, pn, enumNameUsed)
 			if shared, ok := sharedEnumTypes[typeName]; ok {
 				ft = shared

@@ -8,7 +8,7 @@ import (
 type Service struct{ Client *transport.Client }
 
 // 分析数据
-// Note: 从一个卖家账号每分钟可以发送1次请求
+// Note: 该方法每分钟最多可使用1次，每天最多可使用50次
 func (s *Service) AnalyticsGetData(ctx context.Context, req *AnalyticsAnalyticsGetDataRequest) (*AnalyticsAnalyticsGetDataResponse, error) {
 	var resp AnalyticsAnalyticsGetDataResponse
 	err := s.Client.Post(ctx, "/v1/analytics/data", req, &resp)

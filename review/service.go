@@ -164,3 +164,83 @@ func (s *Service) ReviewList(ctx context.Context, req *V1ReviewListRequest) (*V1
 	}
 	return &resp, nil
 }
+
+// 启动已计划的收集评价
+func (s *Service) ReviewFirstReviewsCollectionPlannedProductActivate(ctx context.Context, req *V1ReviewFirstReviewsCollectionPlannedProductActivateRequest) (*V1ReviewFirstReviewsCollectionPlannedProductActivateResponse, error) {
+	var resp V1ReviewFirstReviewsCollectionPlannedProductActivateResponse
+	err := s.Client.Post(ctx, "/v1/review/first-reviews-collection/planned-product/activate", req, &resp)
+	if err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// 将商品添加至收集评价
+func (s *Service) ReviewFirstReviewsCollectionProductAdd(ctx context.Context, req *V1ReviewFirstReviewsCollectionProductAddRequest) (*V1ReviewFirstReviewsCollectionProductAddResponse, error) {
+	var resp V1ReviewFirstReviewsCollectionProductAddResponse
+	err := s.Client.Post(ctx, "/v1/review/first-reviews-collection/product/add", req, &resp)
+	if err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// 从收集评价中删除商品
+func (s *Service) ReviewFirstReviewsCollectionProductDelete(ctx context.Context, req *V1ReviewFirstReviewsCollectionProductDeleteRequest) (*V1ReviewFirstReviewsCollectionProductDeleteResponse, error) {
+	var resp V1ReviewFirstReviewsCollectionProductDeleteResponse
+	err := s.Client.Post(ctx, "/v1/review/first-reviews-collection/product/delete", req, &resp)
+	if err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// 获取参与收集评价的商品列表
+func (s *Service) ReviewFirstReviewsCollectionProductList(ctx context.Context, req *V1ReviewFirstReviewsCollectionProductListRequest) (*V1ReviewFirstReviewsCollectionProductListResponse, error) {
+	var resp V1ReviewFirstReviewsCollectionProductListResponse
+	err := s.Client.Post(ctx, "/v1/review/first-reviews-collection/product/list", req, &resp)
+	if err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// 获取参与收集评价的商品信息
+func (s *Service) ReviewFirstReviewsCollectionProductListDetailed(ctx context.Context, req *V1ReviewFirstReviewsCollectionProductListDetailedRequest) (*V1ReviewFirstReviewsCollectionProductListDetailedResponse, error) {
+	var resp V1ReviewFirstReviewsCollectionProductListDetailedResponse
+	err := s.Client.Post(ctx, "/v1/review/first-reviews-collection/product/list-detailed", req, &resp)
+	if err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// 重新收集评价
+func (s *Service) ReviewFirstReviewsCollectionProductRepeat(ctx context.Context, req *V1ReviewFirstReviewsCollectionProductRepeatRequest) (*V1ReviewFirstReviewsCollectionProductRepeatResponse, error) {
+	var resp V1ReviewFirstReviewsCollectionProductRepeatResponse
+	err := s.Client.Post(ctx, "/v1/review/first-reviews-collection/product/repeat", req, &resp)
+	if err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// 停止或继续收集评价
+func (s *Service) ReviewFirstReviewsCollectionProductToggle(ctx context.Context, req *V1ReviewFirstReviewsCollectionProductToggleRequest) (*V1ReviewFirstReviewsCollectionProductToggleResponse, error) {
+	var resp V1ReviewFirstReviewsCollectionProductToggleResponse
+	err := s.Client.Post(ctx, "/v1/review/first-reviews-collection/product/toggle", req, &resp)
+	if err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// 修改评价目标
+func (s *Service) ReviewFirstReviewsCollectionProductUpdateTarget(ctx context.Context, req *V1ReviewFirstReviewsCollectionProductUpdateTargetRequest) (*V1ReviewFirstReviewsCollectionProductUpdateTargetResponse, error) {
+	var resp V1ReviewFirstReviewsCollectionProductUpdateTargetResponse
+	err := s.Client.Post(ctx, "/v1/review/first-reviews-collection/product/update-target", req, &resp)
+	if err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}

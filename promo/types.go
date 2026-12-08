@@ -123,12 +123,11 @@ const (
 	V1SellerActionsCreateVoucherRequestVoucherParameterTypeUnique   V1SellerActionsCreateVoucherRequestVoucherParameterType = "UNIQUE"
 )
 
-// 折扣类型： - `PERCENT`——百分比折扣； - `CURRENCY`——按金额折扣。
+// 折扣类型：`PERCENT`——百分比折扣。
 type V1SellerActionsCreateVoucherRequestDiscountType string
 
 const (
-	V1SellerActionsCreateVoucherRequestDiscountTypePercent  V1SellerActionsCreateVoucherRequestDiscountType = "PERCENT"
-	V1SellerActionsCreateVoucherRequestDiscountTypeCurrency V1SellerActionsCreateVoucherRequestDiscountType = "CURRENCY"
+	V1SellerActionsCreateVoucherRequestDiscountTypePercent V1SellerActionsCreateVoucherRequestDiscountType = "PERCENT"
 )
 
 type ActionsV1ActionsAutoAddProductsListRequest struct {
@@ -506,12 +505,11 @@ type V1GetDiscountTaskListResponseTask struct {
 	Discount                float64 `json:"discount"`                   // 卢布折扣。
 }
 
-// 折扣类型： - `PERCENT`——百分比折扣； - `CURRENCY`——按金额折扣。
+// 折扣类型：`PERCENT`——百分比折扣。
 type V1SellerActionsCreateDiscountWithConditionRequestDiscountType string
 
 const (
-	V1SellerActionsCreateDiscountWithConditionRequestDiscountTypePercent  V1SellerActionsCreateDiscountWithConditionRequestDiscountType = "PERCENT"
-	V1SellerActionsCreateDiscountWithConditionRequestDiscountTypeCurrency V1SellerActionsCreateDiscountWithConditionRequestDiscountType = "CURRENCY"
+	V1SellerActionsCreateDiscountWithConditionRequestDiscountTypePercent V1SellerActionsCreateDiscountWithConditionRequestDiscountType = "PERCENT"
 )
 
 type ActionsV1ActionsAutoAddProductsUpdateRequest struct {
@@ -527,12 +525,11 @@ type SellerApiGetSellerProductV1Request struct {
 	LastID   float64 `json:"last_id"`   // 页面上最后一个值的ID。运行第一个查询时，将此字段留空。
 }
 
-// 折扣类型： - `PERCENT`——百分比折扣； - `CURRENCY`——按金额折扣。
+// 折扣类型：`PERCENT`——百分比折扣。
 type V1SellerActionsCreateMultiLevelDiscountRequestDiscountType string
 
 const (
-	V1SellerActionsCreateMultiLevelDiscountRequestDiscountTypePercent  V1SellerActionsCreateMultiLevelDiscountRequestDiscountType = "PERCENT"
-	V1SellerActionsCreateMultiLevelDiscountRequestDiscountTypeCurrency V1SellerActionsCreateMultiLevelDiscountRequestDiscountType = "CURRENCY"
+	V1SellerActionsCreateMultiLevelDiscountRequestDiscountTypePercent V1SellerActionsCreateMultiLevelDiscountRequestDiscountType = "PERCENT"
 )
 
 type GetSellerActionsV1ResponseAction struct {

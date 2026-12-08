@@ -117,16 +117,6 @@ func TestGetFinanceAccrualPostings(t *testing.T) {
 	_ = resp
 }
 
-func TestGetFinanceBalanceV1(t *testing.T) {
-	cl := skipNoCreds(t)
-	svc := &Service{Client: cl}
-	resp, err := svc.GetFinanceBalanceV1(ctx, &V1GetFinanceBalanceV1Request{})
-	if err != nil {
-		t.Fatalf("GetFinanceBalanceV1() error: %v", err)
-	}
-	_ = resp
-}
-
 func TestProductVisibilitySet(t *testing.T) {
 	cl := skipNoCreds(t)
 	svc := &Service{Client: cl}
@@ -143,16 +133,6 @@ func TestGetFbpPosting(t *testing.T) {
 	resp, err := svc.GetFbpPosting(ctx, &PostingV1GetFbpPostingRequest{})
 	if err != nil {
 		t.Fatalf("GetFbpPosting() error: %v", err)
-	}
-	_ = resp
-}
-
-func TestCreateCompanyFinanceRealizationPostingReport(t *testing.T) {
-	cl := skipNoCreds(t)
-	svc := &Service{Client: cl}
-	resp, err := svc.CreateCompanyFinanceRealizationPostingReport(ctx, &V1CreateCompanyFinanceRealizationPostingReportRequest{})
-	if err != nil {
-		t.Fatalf("CreateCompanyFinanceRealizationPostingReport() error: %v", err)
 	}
 	_ = resp
 }
@@ -183,6 +163,36 @@ func TestDescriptionCategoryDependentAttributesValues(t *testing.T) {
 	resp, err := svc.DescriptionCategoryDependentAttributesValues(ctx, &DescriptionV1DescriptionCategoryDependentAttributesValuesRequest{})
 	if err != nil {
 		t.Fatalf("DescriptionCategoryDependentAttributesValues() error: %v", err)
+	}
+	_ = resp
+}
+
+func TestCreateFinanceRealizationNumberPostingReport(t *testing.T) {
+	cl := skipNoCreds(t)
+	svc := &Service{Client: cl}
+	resp, err := svc.CreateFinanceRealizationNumberPostingReport(ctx, &V1CreateFinanceRealizationNumberPostingReportRequest{})
+	if err != nil {
+		t.Fatalf("CreateFinanceRealizationNumberPostingReport() error: %v", err)
+	}
+	_ = resp
+}
+
+func TestCreateFinanceRealizationNumberReport(t *testing.T) {
+	cl := skipNoCreds(t)
+	svc := &Service{Client: cl}
+	resp, err := svc.CreateFinanceRealizationNumberReport(ctx, &V1CreateFinanceRealizationNumberReportRequest{})
+	if err != nil {
+		t.Fatalf("CreateFinanceRealizationNumberReport() error: %v", err)
+	}
+	_ = resp
+}
+
+func TestReportFinanceRealizationList(t *testing.T) {
+	cl := skipNoCreds(t)
+	svc := &Service{Client: cl}
+	resp, err := svc.ReportFinanceRealizationList(ctx, &V1ReportFinanceRealizationListRequest{})
+	if err != nil {
+		t.Fatalf("ReportFinanceRealizationList() error: %v", err)
 	}
 	_ = resp
 }

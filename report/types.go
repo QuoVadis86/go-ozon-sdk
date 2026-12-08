@@ -136,19 +136,21 @@ type CreateReportResponseCode struct {
 type ListRequestReportType string
 
 const (
-	ListRequestReportTypeALL                       ListRequestReportType = "ALL"                          // 所有报告
-	ListRequestReportTypeSellerProducts            ListRequestReportType = "SELLER_PRODUCTS"              // 商品报告
-	ListRequestReportTypeSellerStock               ListRequestReportType = "SELLER_STOCK"                 // 商品库存报告
-	ListRequestReportTypeSellerReturns             ListRequestReportType = "SELLER_RETURNS"               // 退货报告
-	ListRequestReportTypeSellerPostings            ListRequestReportType = "SELLER_POSTINGS"              // 发货报告
-	ListRequestReportTypeSellerDiscounted          ListRequestReportType = "SELLER_DISCOUNTED"            // 减价商品报告
-	ListRequestReportTypeMutualSettlement          ListRequestReportType = "MUTUAL_SETTLEMENT"            // 结算报告
-	ListRequestReportTypeDocumentB2BSales          ListRequestReportType = "DOCUMENT_B2B_SALES"           // 面向法人客户的销售报告
-	ListRequestReportTypeCompensationReport        ListRequestReportType = "COMPENSATION_REPORT"          // 赔偿报告
-	ListRequestReportTypeDecompensationReport      ListRequestReportType = "DECOMPENSATION_REPORT"        // 赔偿返还报告
-	ListRequestReportTypeMarkedProductsSales       ListRequestReportType = "MARKED_PRODUCTS_SALES"        // 标签销售报告
-	ListRequestReportTypeSellerPlacementBYProducts ListRequestReportType = "SELLER_PLACEMENT_BY_PRODUCTS" // 按商品维度的存储服务费用报告
-	ListRequestReportTypeSellerPlacementBYSupplies ListRequestReportType = "SELLER_PLACEMENT_BY_SUPPLIES" // 按交货维度的存储服务费用报告
+	ListRequestReportTypeALL                             ListRequestReportType = "ALL"                                // 所有报告
+	ListRequestReportTypeSellerProducts                  ListRequestReportType = "SELLER_PRODUCTS"                    // 商品报告
+	ListRequestReportTypeSellerStock                     ListRequestReportType = "SELLER_STOCK"                       // 商品库存报告
+	ListRequestReportTypeSellerReturns                   ListRequestReportType = "SELLER_RETURNS"                     // 退货报告
+	ListRequestReportTypeSellerPostings                  ListRequestReportType = "SELLER_POSTINGS"                    // 发货报告
+	ListRequestReportTypeSellerDiscounted                ListRequestReportType = "SELLER_DISCOUNTED"                  // 减价商品报告
+	ListRequestReportTypeMutualSettlement                ListRequestReportType = "MUTUAL_SETTLEMENT"                  // 结算报告
+	ListRequestReportTypeDocumentB2BSales                ListRequestReportType = "DOCUMENT_B2B_SALES"                 // 面向法人客户的销售报告
+	ListRequestReportTypeCompensationReport              ListRequestReportType = "COMPENSATION_REPORT"                // 赔偿报告
+	ListRequestReportTypeDecompensationReport            ListRequestReportType = "DECOMPENSATION_REPORT"              // 赔偿返还报告
+	ListRequestReportTypeMarkedProductsSales             ListRequestReportType = "MARKED_PRODUCTS_SALES"              // 标签销售报告
+	ListRequestReportTypeSellerPlacementBYProducts       ListRequestReportType = "SELLER_PLACEMENT_BY_PRODUCTS"       // 按商品维度的存储服务费用报告
+	ListRequestReportTypeSellerPlacementBYSupplies       ListRequestReportType = "SELLER_PLACEMENT_BY_SUPPLIES"       // 按交货维度的存储服务费用报告
+	ListRequestReportTypeFinanceRealizationNumber        ListRequestReportType = "FINANCE_REALIZATION_NUMBER"         // 商品销售报告
+	ListRequestReportTypeFinanceRealizationNumberPosting ListRequestReportType = "FINANCE_REALIZATION_NUMBER_POSTING" // 按订单商品销售报告
 )
 
 // 按商品可见度过滤。 - `ALL`——除了档案中的所有商品； - `VALIDATION_STATE_FAIL`——预审时未被验证器检查的商品； - `TO_SUPPLY`——准备出售的货物； - `IN_SALE`——正在销售的商品； -...
@@ -208,18 +210,20 @@ type CreateDiscountedResponse struct {
 type ReportType string
 
 const (
-	ReportTypeSellerProducts            ReportType = "SELLER_PRODUCTS"              // 商品报告
-	ReportTypeSellerStock               ReportType = "SELLER_STOCK"                 // 商品库存报告
-	ReportTypeSellerReturns             ReportType = "SELLER_RETURNS"               // 退货报告
-	ReportTypeSellerPostings            ReportType = "SELLER_POSTINGS"              // 发货报告
-	ReportTypeSellerDiscounted          ReportType = "SELLER_DISCOUNTED"            // 减价商品报告
-	ReportTypeMutualSettlement          ReportType = "MUTUAL_SETTLEMENT"            // 结算报告
-	ReportTypeDocumentB2BSales          ReportType = "DOCUMENT_B2B_SALES"           // 面向法人客户的销售报告
-	ReportTypeCompensationReport        ReportType = "COMPENSATION_REPORT"          // 赔偿报告
-	ReportTypeDecompensationReport      ReportType = "DECOMPENSATION_REPORT"        // 赔偿返还报告
-	ReportTypeMarkedProductsSales       ReportType = "MARKED_PRODUCTS_SALES"        // 标签销售报告
-	ReportTypeSellerPlacementBYProducts ReportType = "SELLER_PLACEMENT_BY_PRODUCTS" // 按商品维度的存储服务费用报告
-	ReportTypeSellerPlacementBYSupplies ReportType = "SELLER_PLACEMENT_BY_SUPPLIES" // 按交货维度的存储服务费用报告
+	ReportTypeSellerProducts                  ReportType = "SELLER_PRODUCTS"                    // 商品报告
+	ReportTypeSellerStock                     ReportType = "SELLER_STOCK"                       // 商品库存报告
+	ReportTypeSellerReturns                   ReportType = "SELLER_RETURNS"                     // 退货报告
+	ReportTypeSellerPostings                  ReportType = "SELLER_POSTINGS"                    // 发货报告
+	ReportTypeSellerDiscounted                ReportType = "SELLER_DISCOUNTED"                  // 减价商品报告
+	ReportTypeMutualSettlement                ReportType = "MUTUAL_SETTLEMENT"                  // 结算报告
+	ReportTypeDocumentB2BSales                ReportType = "DOCUMENT_B2B_SALES"                 // 面向法人客户的销售报告
+	ReportTypeCompensationReport              ReportType = "COMPENSATION_REPORT"                // 赔偿报告
+	ReportTypeDecompensationReport            ReportType = "DECOMPENSATION_REPORT"              // 赔偿返还报告
+	ReportTypeMarkedProductsSales             ReportType = "MARKED_PRODUCTS_SALES"              // 标签销售报告
+	ReportTypeSellerPlacementBYProducts       ReportType = "SELLER_PLACEMENT_BY_PRODUCTS"       // 按商品维度的存储服务费用报告
+	ReportTypeSellerPlacementBYSupplies       ReportType = "SELLER_PLACEMENT_BY_SUPPLIES"       // 按交货维度的存储服务费用报告
+	ReportTypeFinanceRealizationNumber        ReportType = "FINANCE_REALIZATION_NUMBER"         // 商品销售报告
+	ReportTypeFinanceRealizationNumberPosting ReportType = "FINANCE_REALIZATION_NUMBER_POSTING" // 按订单商品销售报告
 )
 
 // Status values
@@ -340,4 +344,132 @@ type CreateDiscountedRequest any
 type CommonReportAdditionalDataItem struct {
 	Key   string `json:"key"`   // 附加参数的键。
 	Value string `json:"value"` // 附加参数的值。
+}
+
+// 收入和支出信息。
+type GetFinanceBalanceV1ResponseCashflows struct {
+	Returns  GetFinanceBalanceV1ResponseReturns   `json:"returns"`
+	Sales    GetFinanceBalanceV1ResponseSales     `json:"sales"`
+	Services []GetFinanceBalanceV1ResponseService `json:"services"` // 其他服务的应计金额。
+}
+
+// 退货应计金额。
+type GetFinanceBalanceV1ResponseReturns struct {
+	Amount        V1GetFinanceBalanceV1ResponseReturnsMoney `json:"amount"`
+	AmountDetails GetFinanceBalanceV1ResponseReturnsDetails `json:"amount_details"`
+	Fee           V1GetFinanceBalanceV1ResponseFeeMoney     `json:"fee"`
+}
+
+// 退货金额明细。
+type GetFinanceBalanceV1ResponseReturnsDetails struct {
+	PartnerPrograms    V1GetFinanceBalanceV1ResponsePartnerMoney `json:"partner_programs"`
+	PointsForDiscounts string                                    `json:"points_for_discounts"` // 折扣积分。
+	Revenue            V1GetFinanceBalanceV1ResponseRevenueMoney `json:"revenue"`
+}
+
+// 销售应计金额。
+type GetFinanceBalanceV1ResponseSales struct {
+	Amount        V1GetFinanceBalanceV1ResponseSalesMoney `json:"amount"`
+	AmountDetails GetFinanceBalanceV1ResponseSalesDetails `json:"amount_details"`
+	Fee           V1GetFinanceBalanceV1ResponseFeeMoney   `json:"fee"`
+}
+
+// 销售金额明细。
+type GetFinanceBalanceV1ResponseSalesDetails struct {
+	PartnerPrograms    V1GetFinanceBalanceV1ResponsePartnerMoney `json:"partner_programs"`
+	PointsForDiscounts string                                    `json:"points_for_discounts"` // 折扣积分。
+	Revenue            V1GetFinanceBalanceV1ResponseRevenueMoney `json:"revenue"`
+}
+
+type GetFinanceBalanceV1ResponseService struct {
+	Amount V1GetFinanceBalanceV1ResponseServicesMoney `json:"amount"`
+	Name   string                                     `json:"name"` // 服务的系统名称。
+}
+
+// 周期内的余额总体数据。
+type GetFinanceBalanceV1ResponseTotal struct {
+	Accrued        V1GetFinanceBalanceV1ResponseAccruedMoney        `json:"accrued"`
+	ClosingBalance V1GetFinanceBalanceV1ResponseClosingBalanceMoney `json:"closing_balance"`
+	OpeningBalance V1GetFinanceBalanceV1ResponseOpeningBalanceMoney `json:"opening_balance"`
+	Payments       []V1GetFinanceBalanceV1ResponsePaymentsMoney     `json:"payments"` // 周期内的付款。
+}
+
+type V1CreateCompanyFinanceRealizationPostingReportRequest struct {
+	Month int32 `json:"month"` // 月份。
+	Year  int32 `json:"year"`  // 年份。
+}
+
+type V1CreateCompanyFinanceRealizationPostingReportResponse struct {
+	Code string `json:"code"` // 报告的唯一标识符。使用方法[/v1/report/info](#operation/ReportAPI_ReportInfo)获取报告。
+}
+
+type V1GetFinanceBalanceV1Request struct {
+	DateFrom string `json:"date_from"` // 报告期开始日期，格式为 `YYYY-MM-DD`。
+	DateTo   string `json:"date_to"`   // 报告期结束日期，格式为 `YYYY-MM-DD`。`date_from` 与 `date_to` 之间的最⻓间隔为30 天。
+}
+
+// 余额报告。
+type V1GetFinanceBalanceV1Response struct {
+	Cashflows GetFinanceBalanceV1ResponseCashflows `json:"cashflows"`
+	Total     GetFinanceBalanceV1ResponseTotal     `json:"total"`
+}
+
+// 周期内已应计金额。
+type V1GetFinanceBalanceV1ResponseAccruedMoney struct {
+	CurrencyCode string  `json:"currency_code"` // 货币单位。
+	Value        float64 `json:"value"`         // 金额。
+}
+
+// 期末余额。
+type V1GetFinanceBalanceV1ResponseClosingBalanceMoney struct {
+	CurrencyCode string  `json:"currency_code"` // 货币单位。
+	Value        float64 `json:"value"`         // 金额。
+}
+
+// Ozon 代理费金额。
+type V1GetFinanceBalanceV1ResponseFeeMoney struct {
+	CurrencyCode string  `json:"currency_code"` // 货币单位。
+	Value        float64 `json:"value"`         // 金额。
+}
+
+// 期初余额。
+type V1GetFinanceBalanceV1ResponseOpeningBalanceMoney struct {
+	CurrencyCode string  `json:"currency_code"` // 货币单位。
+	Value        float64 `json:"value"`         // 金额。
+}
+
+// 合作伙伴忠诚度机制的付款。
+type V1GetFinanceBalanceV1ResponsePartnerMoney struct {
+	CurrencyCode string  `json:"currency_code"` // 货币单位。
+	Value        float64 `json:"value"`         // 金额。
+}
+
+// 周期内已支付金额。
+type V1GetFinanceBalanceV1ResponsePaymentsMoney struct {
+	CurrencyCode string  `json:"currency_code"` // 货币单位。
+	Value        float64 `json:"value"`         // 金额。
+}
+
+// 退货金额。
+type V1GetFinanceBalanceV1ResponseReturnsMoney struct {
+	CurrencyCode string  `json:"currency_code"` // 货币单位。
+	Value        float64 `json:"value"`         // 金额。
+}
+
+// 买家支付的金额。
+type V1GetFinanceBalanceV1ResponseRevenueMoney struct {
+	CurrencyCode string  `json:"currency_code"` // 货币单位。
+	Value        float64 `json:"value"`         // 金额。
+}
+
+// 销售金额。
+type V1GetFinanceBalanceV1ResponseSalesMoney struct {
+	CurrencyCode string  `json:"currency_code"` // 货币单位。
+	Value        float64 `json:"value"`         // 金额。
+}
+
+// 其他服务的应计金额。
+type V1GetFinanceBalanceV1ResponseServicesMoney struct {
+	CurrencyCode string  `json:"currency_code"` // 货币单位。
+	Value        float64 `json:"value"`         // 金额。
 }
