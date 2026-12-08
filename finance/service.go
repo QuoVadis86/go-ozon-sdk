@@ -8,6 +8,8 @@ import (
 type Service struct{ Client *transport.Client }
 
 // 商品销售报告 （第2版）
+//
+// Deprecated: use /v1/report/finance/realization/list instead
 func (s *Service) GetRealizationReportV2(ctx context.Context, req *V2GetRealizationReportRequestV2) (*V2GetRealizationReportResponseV2, error) {
 	var resp V2GetRealizationReportResponseV2
 	err := s.Client.Post(ctx, "/v2/finance/realization", req, &resp)
@@ -18,6 +20,8 @@ func (s *Service) GetRealizationReportV2(ctx context.Context, req *V2GetRealizat
 }
 
 // 按订单细分的商品销售报告
+//
+// Deprecated: use /v1/report/finance/realization/list instead
 func (s *Service) GetRealizationReportV1(ctx context.Context, req *V1GetRealizationReportPostingRequest) (*V1GetRealizationReportPostingResponse, error) {
 	var resp V1GetRealizationReportPostingResponse
 	err := s.Client.Post(ctx, "/v1/finance/realization/posting", req, &resp)

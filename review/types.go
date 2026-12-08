@@ -344,3 +344,229 @@ type V1QuestionCountResponse struct {
 type V1QuestionAnswerCreateResponse struct {
 	AnswerID string `json:"answer_id"` // 问题回答标识符。
 }
+
+type V1ReviewFirstReviewsCollectionPlannedProductActivateRequest struct {
+	Skus []string `json:"skus"` // Ozon系统中的商品标识符（SKU）。
+}
+
+type V1ReviewFirstReviewsCollectionPlannedProductActivateResponse struct {
+	SKUValidationError V1ReviewFirstReviewsCollectionPlannedProductActivateResponseSkuValidationError `json:"sku_validation_error"`
+	Status             V1ReviewFirstReviewsCollectionPlannedProductActivateResponseStatus             `json:"status"`
+}
+
+// 未通过审核的商品信息。
+type V1ReviewFirstReviewsCollectionPlannedProductActivateResponseSkuValidationError struct {
+	Skus []string `json:"skus"` // Ozon系统中的商品标识符（SKU）。
+}
+
+// 收集评价的启动状态： - `SUCCESS`——已启动收集评价； - `FAILED`——错误。
+type V1ReviewFirstReviewsCollectionPlannedProductActivateResponseStatus string
+
+const (
+	V1ReviewFirstReviewsCollectionPlannedProductActivateResponseStatusSuccess V1ReviewFirstReviewsCollectionPlannedProductActivateResponseStatus = "SUCCESS"
+	V1ReviewFirstReviewsCollectionPlannedProductActivateResponseStatusFailed  V1ReviewFirstReviewsCollectionPlannedProductActivateResponseStatus = "FAILED"
+)
+
+type V1ReviewFirstReviewsCollectionProductAddRequest struct {
+	Skus   []string `json:"skus"`   // Ozon系统中的商品标识符（SKU）。
+	Target int32    `json:"target"` // 每个商品的评价目标。
+}
+
+type V1ReviewFirstReviewsCollectionProductAddResponse struct {
+	SKUValidationError V1ReviewFirstReviewsCollectionProductAddResponseSkuValidationError `json:"sku_validation_error"`
+	Status             V1ReviewFirstReviewsCollectionProductAddResponseStatus             `json:"status"`
+}
+
+// 未通过审核的商品信息。
+type V1ReviewFirstReviewsCollectionProductAddResponseSkuValidationError struct {
+	Reason string   `json:"reason"` // 商品未通过审核的原因。
+	Skus   []string `json:"skus"`   // Ozon系统中的商品标识符（SKU）。
+}
+
+// 商品添加状态： - `SUCCESS`——商品已添加； - `FAILED`——错误。
+type V1ReviewFirstReviewsCollectionProductAddResponseStatus string
+
+const (
+	V1ReviewFirstReviewsCollectionProductAddResponseStatusSuccess V1ReviewFirstReviewsCollectionProductAddResponseStatus = "SUCCESS"
+	V1ReviewFirstReviewsCollectionProductAddResponseStatusFailed  V1ReviewFirstReviewsCollectionProductAddResponseStatus = "FAILED"
+)
+
+type V1ReviewFirstReviewsCollectionProductDeleteRequest struct {
+	Skus []string `json:"skus"` // Ozon系统中的商品标识符（SKU）。
+}
+
+type V1ReviewFirstReviewsCollectionProductDeleteResponse struct {
+	SKUValidationError V1ReviewFirstReviewsCollectionProductDeleteResponseSkuValidationError `json:"sku_validation_error"`
+	Status             V1ReviewFirstReviewsCollectionProductDeleteResponseStatus             `json:"status"`
+}
+
+// 未通过审核的商品信息。
+type V1ReviewFirstReviewsCollectionProductDeleteResponseSkuValidationError struct {
+	Skus []string `json:"skus"` // Ozon系统中的商品标识符（SKU）。
+}
+
+// 商品删除状态： - `SUCCESS`——商品已删除； - `FAILED`——错误。
+type V1ReviewFirstReviewsCollectionProductDeleteResponseStatus string
+
+const (
+	V1ReviewFirstReviewsCollectionProductDeleteResponseStatusSuccess V1ReviewFirstReviewsCollectionProductDeleteResponseStatus = "SUCCESS"
+	V1ReviewFirstReviewsCollectionProductDeleteResponseStatusFailed  V1ReviewFirstReviewsCollectionProductDeleteResponseStatus = "FAILED"
+)
+
+type V1ReviewFirstReviewsCollectionProductListDetailedRequest struct {
+	LastID int64                                                          `json:"last_id"` // 页面上最后一个值的标识符。首次请求时，请将此字段留空。 要获取后续值，请指定上一次请求响应中的`last_id`。
+	Limit  int32                                                          `json:"limit"`   // 每页的值数量。
+	Status V1ReviewFirstReviewsCollectionProductListDetailedRequestStatus `json:"status"`
+}
+
+// 收集评价状态： - `ALL`——所有状态； - `ACTIVE`——已激活； - `STOPPED`——已停止； - `COLLECTED`——已完成； - `PLANNED`——已计划。
+type V1ReviewFirstReviewsCollectionProductListDetailedRequestStatus string
+
+const (
+	V1ReviewFirstReviewsCollectionProductListDetailedRequestStatusALL       V1ReviewFirstReviewsCollectionProductListDetailedRequestStatus = "ALL"
+	V1ReviewFirstReviewsCollectionProductListDetailedRequestStatusActive    V1ReviewFirstReviewsCollectionProductListDetailedRequestStatus = "ACTIVE"
+	V1ReviewFirstReviewsCollectionProductListDetailedRequestStatusStopped   V1ReviewFirstReviewsCollectionProductListDetailedRequestStatus = "STOPPED"
+	V1ReviewFirstReviewsCollectionProductListDetailedRequestStatusCollected V1ReviewFirstReviewsCollectionProductListDetailedRequestStatus = "COLLECTED"
+	V1ReviewFirstReviewsCollectionProductListDetailedRequestStatusPlanned   V1ReviewFirstReviewsCollectionProductListDetailedRequestStatus = "PLANNED"
+)
+
+type V1ReviewFirstReviewsCollectionProductListDetailedResponse struct {
+	HasNext bool                                                             `json:"has_next"` // 如果响应中未返回所有商品，则为`true`。
+	Items   []V1ReviewFirstReviewsCollectionProductListDetailedResponseItems `json:"items"`    // 商品信息。
+	LastID  int64                                                            `json:"last_id"`  // 页面上最后一个值的标识符。要获取下一个批次的数据，请在下一个请求的 `last_id` 参数中传递上次获取的值。
+}
+
+// Actions values
+type Actions string
+
+const (
+	ActionsUpdateTarget       Actions = "UPDATE_TARGET"       // 修改评价目标；
+	ActionsDeleteItem         Actions = "DELETE_ITEM"         // 从收集评价中删除商品；
+	ActionsContinueCollecting Actions = "CONTINUE_COLLECTING" // 继续收集评价；
+	ActionsRepeatCollecting   Actions = "REPEAT_COLLECTING"   // 重新收集评价；
+	ActionsStopCollecting     Actions = "STOP_COLLECTING"     // 停止收集评价
+)
+
+type V1ReviewFirstReviewsCollectionProductListDetailedResponseItems struct {
+	Actions        []V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsActions `json:"actions"`         // 可对商品执行的操作： - `UPDATE_TARGET`——修改评价目标； - `DELETE_ITEM`——从收集评价中删除商品； - `CONTINUE_COLLECTING`——继续收集评价； - `REPEAT_COLLECTING...
+	ActivatedCount int64                                                                   `json:"activated_count"` // 已收集的评价数量。
+	ActivationAt   string                                                                  `json:"activation_at"`   // 商品激活日期和时间。
+	IsAvailable    bool                                                                    `json:"is_available"`    // 如果商品可用，则为`true`。
+	SKU            int64                                                                   `json:"sku"`             // Ozon系统中的商品标识符（SKU）。
+	Status         V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsStatus    `json:"status"`
+	Target         int64                                                                   `json:"target"` // 商品的评价目标。
+}
+
+type V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsActions string
+
+const (
+	V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsActionsUpdateTarget       V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsActions = "UPDATE_TARGET"
+	V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsActionsDeleteItem         V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsActions = "DELETE_ITEM"
+	V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsActionsContinueCollecting V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsActions = "CONTINUE_COLLECTING"
+	V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsActionsRepeatCollecting   V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsActions = "REPEAT_COLLECTING"
+	V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsActionsStopCollecting     V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsActions = "STOP_COLLECTING"
+)
+
+// 收集评价状态： - `ACTIVE`——已激活； - `COLLECTED`——已完成； - `STOPPED`——已停止； - `PLANNED`——已计划。
+type V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsStatus string
+
+const (
+	V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsStatusActive    V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsStatus = "ACTIVE"
+	V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsStatusCollected V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsStatus = "COLLECTED"
+	V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsStatusStopped   V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsStatus = "STOPPED"
+	V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsStatusPlanned   V1ReviewFirstReviewsCollectionProductListDetailedResponseItemsStatus = "PLANNED"
+)
+
+type V1ReviewFirstReviewsCollectionProductListRequest struct {
+	Limit  int32 `json:"limit"`  // 响应中的商品数量。
+	Offset int32 `json:"offset"` // 响应中将跳过的元素数量。例如，如果`offset = 10`，响应将从找到的第11个元素开始。
+}
+
+type V1ReviewFirstReviewsCollectionProductListResponse struct {
+	HasExcludedCategories    bool                                                     `json:"has_excluded_categories"`     // 如果卖家在被排除的类目中有商品，则为`true`。此类商品不会在响应中返回。
+	HasNext                  bool                                                     `json:"has_next"`                    // 如果响应中未返回所有商品，则为`true`。
+	IsOnlyExcludedCategories bool                                                     `json:"is_only_excluded_categories"` // 如果卖家的所有商品均在被排除的类目中，则为`true`。
+	Items                    []V1ReviewFirstReviewsCollectionProductListResponseItems `json:"items"`                       // 商品信息。
+}
+
+type V1ReviewFirstReviewsCollectionProductListResponseItems struct {
+	ActivationAt string `json:"activation_at"` // 商品激活日期和时间。
+	InPromotion  bool   `json:"in_promotion"`  // 如果商品参与收集评价，则为`true`。
+	SKU          int64  `json:"sku"`           // Ozon系统中的商品标识符（SKU）。
+}
+
+type V1ReviewFirstReviewsCollectionProductRepeatRequest struct {
+	Skus []string `json:"skus"` // Ozon系统中的商品标识符（SKU）。
+}
+
+type V1ReviewFirstReviewsCollectionProductRepeatResponse struct {
+	SKUValidationError V1ReviewFirstReviewsCollectionProductRepeatResponseSkuValidationError `json:"sku_validation_error"`
+	Status             V1ReviewFirstReviewsCollectionProductRepeatResponseStatus             `json:"status"`
+}
+
+// 未通过审核的商品信息。
+type V1ReviewFirstReviewsCollectionProductRepeatResponseSkuValidationError struct {
+	Skus []string `json:"skus"` // Ozon系统中的商品标识符（SKU）。
+}
+
+// 收集评价状态： - `SUCCESS`——已启动收集评价； - `FAILED`——错误。
+type V1ReviewFirstReviewsCollectionProductRepeatResponseStatus string
+
+const (
+	V1ReviewFirstReviewsCollectionProductRepeatResponseStatusSuccess V1ReviewFirstReviewsCollectionProductRepeatResponseStatus = "SUCCESS"
+	V1ReviewFirstReviewsCollectionProductRepeatResponseStatusFailed  V1ReviewFirstReviewsCollectionProductRepeatResponseStatus = "FAILED"
+)
+
+type V1ReviewFirstReviewsCollectionProductToggleRequest struct {
+	Skus   []string                                                 `json:"skus"` // Ozon系统中的商品标识符（SKU）。
+	Toggle V1ReviewFirstReviewsCollectionProductToggleRequestToggle `json:"toggle"`
+}
+
+// 收集评价操作： - `ON`——继续收集评价； - `OFF`——停止收集评价。
+type V1ReviewFirstReviewsCollectionProductToggleRequestToggle string
+
+const (
+	V1ReviewFirstReviewsCollectionProductToggleRequestToggleON  V1ReviewFirstReviewsCollectionProductToggleRequestToggle = "ON"
+	V1ReviewFirstReviewsCollectionProductToggleRequestToggleOFF V1ReviewFirstReviewsCollectionProductToggleRequestToggle = "OFF"
+)
+
+type V1ReviewFirstReviewsCollectionProductToggleResponse struct {
+	SKUValidationError V1ReviewFirstReviewsCollectionProductToggleResponseSkuValidationError `json:"sku_validation_error"`
+	Status             V1ReviewFirstReviewsCollectionProductToggleResponseStatus             `json:"status"`
+}
+
+// 未通过审核的商品信息。
+type V1ReviewFirstReviewsCollectionProductToggleResponseSkuValidationError struct {
+	Skus []string `json:"skus"` // Ozon系统中的商品标识符（SKU）。
+}
+
+// 收集评价状态： - `SUCCESS`——收集评价状态已更改； - `FAILED`——错误。
+type V1ReviewFirstReviewsCollectionProductToggleResponseStatus string
+
+const (
+	V1ReviewFirstReviewsCollectionProductToggleResponseStatusSuccess V1ReviewFirstReviewsCollectionProductToggleResponseStatus = "SUCCESS"
+	V1ReviewFirstReviewsCollectionProductToggleResponseStatusFailed  V1ReviewFirstReviewsCollectionProductToggleResponseStatus = "FAILED"
+)
+
+type V1ReviewFirstReviewsCollectionProductUpdateTargetRequest struct {
+	Skus   []string `json:"skus"`   // Ozon系统中的商品标识符（SKU）。
+	Target int32    `json:"target"` // 每个商品的新评价目标。
+}
+
+type V1ReviewFirstReviewsCollectionProductUpdateTargetResponse struct {
+	SKUValidationError V1ReviewFirstReviewsCollectionProductUpdateTargetResponseSkuValidationError `json:"sku_validation_error"`
+	Status             V1ReviewFirstReviewsCollectionProductUpdateTargetResponseStatus             `json:"status"`
+}
+
+// 未通过审核的商品信息。
+type V1ReviewFirstReviewsCollectionProductUpdateTargetResponseSkuValidationError struct {
+	Skus []string `json:"skus"` // Ozon系统中的商品标识符（SKU）。
+}
+
+// 评价目标修改状态： - `SUCCESS`——评价目标已修改； - `FAILED`——错误。
+type V1ReviewFirstReviewsCollectionProductUpdateTargetResponseStatus string
+
+const (
+	V1ReviewFirstReviewsCollectionProductUpdateTargetResponseStatusSuccess V1ReviewFirstReviewsCollectionProductUpdateTargetResponseStatus = "SUCCESS"
+	V1ReviewFirstReviewsCollectionProductUpdateTargetResponseStatusFailed  V1ReviewFirstReviewsCollectionProductUpdateTargetResponseStatus = "FAILED"
+)

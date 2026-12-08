@@ -325,6 +325,8 @@ func (s *Service) GetFbsPostingByBarcode(ctx context.Context, req *PostingGetFbs
 }
 
 // 确认货件发运日期
+//
+// Deprecated: this method is deprecated and will be removed
 func (s *Service) SetPostingCutoff(ctx context.Context, req *V1SetPostingCutoffRequest) (*V1SetPostingCutoffResponse, error) {
 	var resp V1SetPostingCutoffResponse
 	err := s.Client.Post(ctx, "/v1/posting/cutoff/set", req, &resp)
@@ -336,8 +338,6 @@ func (s *Service) SetPostingCutoff(ctx context.Context, req *V1SetPostingCutoffR
 
 // 打印标签
 // Note: 在一个请求中最多可以传递20个ID
-//
-// Deprecated: use /v3/posting/fbs/package-label/create instead
 func (s *Service) PostingFBSPackageLabel(ctx context.Context, req *PostingPostingFBSPackageLabelRequest) (*PostingPostingFBSPackageLabelResponse, error) {
 	var resp PostingPostingFBSPackageLabelResponse
 	err := s.Client.Post(ctx, "/v2/posting/fbs/package-label", req, &resp)

@@ -17,7 +17,7 @@ func (s *Service) ProductUpdateDiscount(ctx context.Context, req *V1ProductUpdat
 	return &resp, nil
 }
 
-// 最低价格时效性计时器更新
+// 更新促销活动和策略限制的有效期计时器
 func (s *Service) ActionTimerUpdate(ctx context.Context, req *V1ProductActionTimerUpdateRequest) error {
 	err := s.Client.Post(ctx, "/v1/product/action/timer/update", req, nil)
 	if err != nil {

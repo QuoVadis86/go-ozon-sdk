@@ -107,16 +107,6 @@ func (s *Service) GetFinanceAccrualPostings(ctx context.Context, req *V1GetFinan
 	return &resp, nil
 }
 
-// 获取余额报告
-func (s *Service) GetFinanceBalanceV1(ctx context.Context, req *V1GetFinanceBalanceV1Request) (*V1GetFinanceBalanceV1Response, error) {
-	var resp V1GetFinanceBalanceV1Response
-	err := s.Client.Post(ctx, "/v1/finance/balance", req, &resp)
-	if err != nil {
-		return nil, err
-	}
-	return &resp, nil
-}
-
 // 新增了用于设置商品在Ozon和Ozon Select橱窗可见性的Beta方法。
 func (s *Service) ProductVisibilitySet(ctx context.Context, req *V1ProductVisibilitySetRequest) (*V1ProductVisibilitySetResponse, error) {
 	var resp V1ProductVisibilitySetResponse
@@ -131,16 +121,6 @@ func (s *Service) ProductVisibilitySet(ctx context.Context, req *V1ProductVisibi
 func (s *Service) GetFbpPosting(ctx context.Context, req *PostingV1GetFbpPostingRequest) (*PostingV1GetFbpPostingResponse, error) {
 	var resp PostingV1GetFbpPostingResponse
 	err := s.Client.Post(ctx, "/v1/posting/fbp/get", req, &resp)
-	if err != nil {
-		return nil, err
-	}
-	return &resp, nil
-}
-
-// 获取每订单商品销售报告
-func (s *Service) CreateCompanyFinanceRealizationPostingReport(ctx context.Context, req *V1CreateCompanyFinanceRealizationPostingReportRequest) (*V1CreateCompanyFinanceRealizationPostingReportResponse, error) {
-	var resp V1CreateCompanyFinanceRealizationPostingReportResponse
-	err := s.Client.Post(ctx, "/v1/report/realization/posting/create", req, &resp)
 	if err != nil {
 		return nil, err
 	}
@@ -171,6 +151,36 @@ func (s *Service) DescriptionCategoryDependentAttributes(ctx context.Context, re
 func (s *Service) DescriptionCategoryDependentAttributesValues(ctx context.Context, req *DescriptionV1DescriptionCategoryDependentAttributesValuesRequest) (*DescriptionV1DescriptionCategoryDependentAttributesValuesResponse, error) {
 	var resp DescriptionV1DescriptionCategoryDependentAttributesValuesResponse
 	err := s.Client.Post(ctx, "/v1/description-category/dependent-attributes/values", req, &resp)
+	if err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// 根据编号获取按订单商品销售报告的标识符
+func (s *Service) CreateFinanceRealizationNumberPostingReport(ctx context.Context, req *V1CreateFinanceRealizationNumberPostingReportRequest) (*V1CreateFinanceRealizationNumberPostingReportResponse, error) {
+	var resp V1CreateFinanceRealizationNumberPostingReportResponse
+	err := s.Client.Post(ctx, "/v1/report/finance/realization/number/posting/create", req, &resp)
+	if err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// 根据编号获取商品销售报告的标识符
+func (s *Service) CreateFinanceRealizationNumberReport(ctx context.Context, req *V1CreateFinanceRealizationNumberReportRequest) (*V1CreateFinanceRealizationNumberReportResponse, error) {
+	var resp V1CreateFinanceRealizationNumberReportResponse
+	err := s.Client.Post(ctx, "/v1/report/finance/realization/number/create", req, &resp)
+	if err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// 获取商品销售报告编号列表
+func (s *Service) ReportFinanceRealizationList(ctx context.Context, req *V1ReportFinanceRealizationListRequest) (*V1ReportFinanceRealizationListResponse, error) {
+	var resp V1ReportFinanceRealizationListResponse
+	err := s.Client.Post(ctx, "/v1/report/finance/realization/list", req, &resp)
 	if err != nil {
 		return nil, err
 	}

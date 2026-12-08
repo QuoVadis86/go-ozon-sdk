@@ -10,8 +10,8 @@ import (
 
 func TestDeprecatedMethodsHaveGoDocNotices(t *testing.T) {
 	methods := map[string][]string{
-		"fbs/service.go":                  {"GetFbsPostingListV3", "GetFbsPostingUnfulfilledList", "PostingFBSPackageLabel"},
-		"finance/service.go":              {"FinanceTransactionListV3", "FinanceTransactionTotalV3"},
+		"fbs/service.go":                  {"GetFbsPostingListV3", "GetFbsPostingUnfulfilledList", "SetPostingCutoff"},
+		"finance/service.go":              {"FinanceTransactionListV3", "FinanceTransactionTotalV3", "GetRealizationReportV1", "GetRealizationReportV2"},
 		"product/service.go":              {"ProductImportPictures"},
 		"product/attributes_v3_compat.go": {"GetProductAttributesV3"},
 		"promo/service.go": {
@@ -20,7 +20,14 @@ func TestDeprecatedMethodsHaveGoDocNotices(t *testing.T) {
 			"PromosCandidates", "PromosProducts", "PromosProductsActivate",
 			"PromosProductsDeactivate", "TaskList",
 		},
-		"review/service.go": {"ReviewList"},
+		"review/service.go":     {"ReviewList"},
+		"report/service.go":     {"FinanceCashFlowStatementList", "CreateCompanyFinanceRealizationPostingReport"},
+		"beta/legacy_report.go": {"GetFinanceBalanceV1", "CreateCompanyFinanceRealizationPostingReport"},
+		"beta/legacy_fbs_exemplar.go": {
+			"FbsPostingProductExemplarCreateOrGetV6", "FbsPostingProductExemplarSetV6",
+			"FbsPostingProductExemplarStatusV5", "FbsPostingProductExemplarUpdate",
+			"FbsPostingProductExemplarValidateV5",
+		},
 		"returns/legacy_rfbs.go": {
 			"ReturnsRfbsVerifyV2", "ReturnsRfbsReturnMoneyV2", "ReturnsRfbsCompensateV2",
 			"ReturnsRfbsRejectV2", "ReturnsRfbsReceiveReturnV2",

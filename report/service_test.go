@@ -86,3 +86,23 @@ func TestCreateStockByWarehouseReport(t *testing.T) {
 	}
 	_ = resp
 }
+
+func TestCreateCompanyFinanceRealizationPostingReport(t *testing.T) {
+	cl := skipNoCreds(t)
+	svc := &Service{Client: cl}
+	resp, err := svc.CreateCompanyFinanceRealizationPostingReport(ctx, &V1CreateCompanyFinanceRealizationPostingReportRequest{})
+	if err != nil {
+		t.Fatalf("CreateCompanyFinanceRealizationPostingReport() error: %v", err)
+	}
+	_ = resp
+}
+
+func TestGetFinanceBalanceV1(t *testing.T) {
+	cl := skipNoCreds(t)
+	svc := &Service{Client: cl}
+	resp, err := svc.GetFinanceBalanceV1(ctx, &V1GetFinanceBalanceV1Request{})
+	if err != nil {
+		t.Fatalf("GetFinanceBalanceV1() error: %v", err)
+	}
+	_ = resp
+}

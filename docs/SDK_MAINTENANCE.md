@@ -67,7 +67,11 @@ git diff -- '*/types.go' | rg '^[+-]type '
 
 `POST /v4/product/info/limit` 的 `operation_limits` 和 `total.quota_by_category` 在当前 Swagger 中都引用单个 `object`，但 2026-12-08 授权账号的真实响应中两者都是对象数组。`gen.go` 为这两个字段保留旧的单对象公开字段，同时生成 `OperationLimitsList` 和 `QuotaByCategories` 两个完整列表字段；`product/upload_quota_json.go` 兼容单对象和数组输入，并把首个元素填回旧字段。`product/upload_quota_json_test.go` 覆盖两种形状。刷新 Swagger 时先核对上游是否修正，再决定是否调整生成器例外；不要让 CLI 因对象/数组不匹配而无法读取限额。
 
-**当前已知兼容风险：**2026 年 11 月快照把五个商品实例操作的标签从 `BetaMethod` 改到了 FBS，生成方法因此从 `beta.Service` 移入 `fbs.Service`；旧 `beta.Service` 入口在 v0.3.2 尚未补齐。后续维护者应在发布下一版前评估旧包的兼容包装及相关类型别名，不能把“接口路径没变”误判为“SDK 公共 API 没变”。
+2026 年 11 月快照把五个商品实例操作的标签从 `BetaMethod` 改到了 FBS，生成方法因此从 `beta.Service` 移入 `fbs.Service`。`beta/legacy_fbs_exemplar.go` 现保留旧方法、类型别名和枚举常量；不要因为方法仍在 `fbs.Service` 就删除这些旧入口。
+
+2026 年 12 月快照将 `/v1/finance/balance` 和 `/v1/report/realization/posting/create` 从 `BetaMethod` 移到 `ReportAPI`。`beta/legacy_report.go` 保留旧方法及相关类型别名；后者在新快照中已标记废弃。新快照还新增了 `ReviewAPIBeta` 标签，生成器须将其映射至 `review`，否则八个新增评价接口不会生成。
+
+同一快照把 FBP 货件 `status` 从数字声明改为字符串，并为部分货件状态补充枚举描述。`gen.go` 保留旧公开字段的类型；`beta/fbp_status_json.go` 接收数字和字符串，字符串状态放在 `.StatusText`。促销折扣的 `CURRENCY` 以及 Premium 分析中的部分指标/维度从描述中消失，旧常量保留在 `promo/legacy_discount_currency.go` 和 `premium/legacy_analytics_values.go`，但线上可用性未经验证。
 
 ## 4. 语言行为不能被生成更新破坏
 
@@ -82,7 +86,7 @@ env -u OZON_CLIENT_ID -u OZON_API_KEY go test ./...
 git diff --check
 ```
 
-生成的 `service_test.go` 在设置了 `OZON_CLIENT_ID` 和 `OZON_API_KEY` 时可能访问真实接口；普通回归测试务必先移除这两个变量。按需单独运行 `product/attributes_v4_test.go`、`report/cash_flow_test.go`、`returns/legacy_rfbs_test.go` 和根目录的 `deprecation_test.go`。检查同一份 Swagger 重复运行 `go run gen.go` 后，生成文件字节不再变化。核对 `README.md`、`README_CN.md` 中的接口/模型数与服务表。
+生成的 `service_test.go` 在设置了 `OZON_CLIENT_ID` 和 `OZON_API_KEY` 时可能访问真实接口；普通回归测试务必先移除这两个变量。按需单独运行 `product/attributes_v4_test.go`、`report/cash_flow_test.go`、`returns/legacy_rfbs_test.go` 和根目录的 `deprecation_test.go`。检查同一份 Swagger 重复运行 `go run gen.go` 后，生成文件字节不再变化。核对 `README.md`、`README_CN.md` 中的 API 覆盖说明；如有接口/模型数或服务表，也要同步更新。
 
 可将第一次生成后的跟踪文件差异保存到临时文件，再运行一次生成器并比较。这个检查会覆盖 `types.go`、`service.go` 和 `service_test.go`：
 

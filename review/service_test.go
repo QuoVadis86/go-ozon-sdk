@@ -164,3 +164,83 @@ func TestReviewList(t *testing.T) {
 	}
 	_ = resp
 }
+
+func TestReviewFirstReviewsCollectionPlannedProductActivate(t *testing.T) {
+	cl := skipNoCreds(t)
+	svc := &Service{Client: cl}
+	resp, err := svc.ReviewFirstReviewsCollectionPlannedProductActivate(ctx, &V1ReviewFirstReviewsCollectionPlannedProductActivateRequest{})
+	if err != nil {
+		t.Fatalf("ReviewFirstReviewsCollectionPlannedProductActivate() error: %v", err)
+	}
+	_ = resp
+}
+
+func TestReviewFirstReviewsCollectionProductAdd(t *testing.T) {
+	cl := skipNoCreds(t)
+	svc := &Service{Client: cl}
+	resp, err := svc.ReviewFirstReviewsCollectionProductAdd(ctx, &V1ReviewFirstReviewsCollectionProductAddRequest{})
+	if err != nil {
+		t.Fatalf("ReviewFirstReviewsCollectionProductAdd() error: %v", err)
+	}
+	_ = resp
+}
+
+func TestReviewFirstReviewsCollectionProductDelete(t *testing.T) {
+	cl := skipNoCreds(t)
+	svc := &Service{Client: cl}
+	resp, err := svc.ReviewFirstReviewsCollectionProductDelete(ctx, &V1ReviewFirstReviewsCollectionProductDeleteRequest{})
+	if err != nil {
+		t.Fatalf("ReviewFirstReviewsCollectionProductDelete() error: %v", err)
+	}
+	_ = resp
+}
+
+func TestReviewFirstReviewsCollectionProductList(t *testing.T) {
+	cl := skipNoCreds(t)
+	svc := &Service{Client: cl}
+	resp, err := svc.ReviewFirstReviewsCollectionProductList(ctx, &V1ReviewFirstReviewsCollectionProductListRequest{})
+	if err != nil {
+		t.Fatalf("ReviewFirstReviewsCollectionProductList() error: %v", err)
+	}
+	_ = resp
+}
+
+func TestReviewFirstReviewsCollectionProductListDetailed(t *testing.T) {
+	cl := skipNoCreds(t)
+	svc := &Service{Client: cl}
+	resp, err := svc.ReviewFirstReviewsCollectionProductListDetailed(ctx, &V1ReviewFirstReviewsCollectionProductListDetailedRequest{})
+	if err != nil {
+		t.Fatalf("ReviewFirstReviewsCollectionProductListDetailed() error: %v", err)
+	}
+	_ = resp
+}
+
+func TestReviewFirstReviewsCollectionProductRepeat(t *testing.T) {
+	cl := skipNoCreds(t)
+	svc := &Service{Client: cl}
+	resp, err := svc.ReviewFirstReviewsCollectionProductRepeat(ctx, &V1ReviewFirstReviewsCollectionProductRepeatRequest{})
+	if err != nil {
+		t.Fatalf("ReviewFirstReviewsCollectionProductRepeat() error: %v", err)
+	}
+	_ = resp
+}
+
+func TestReviewFirstReviewsCollectionProductToggle(t *testing.T) {
+	cl := skipNoCreds(t)
+	svc := &Service{Client: cl}
+	resp, err := svc.ReviewFirstReviewsCollectionProductToggle(ctx, &V1ReviewFirstReviewsCollectionProductToggleRequest{})
+	if err != nil {
+		t.Fatalf("ReviewFirstReviewsCollectionProductToggle() error: %v", err)
+	}
+	_ = resp
+}
+
+func TestReviewFirstReviewsCollectionProductUpdateTarget(t *testing.T) {
+	cl := skipNoCreds(t)
+	svc := &Service{Client: cl}
+	resp, err := svc.ReviewFirstReviewsCollectionProductUpdateTarget(ctx, &V1ReviewFirstReviewsCollectionProductUpdateTargetRequest{})
+	if err != nil {
+		t.Fatalf("ReviewFirstReviewsCollectionProductUpdateTarget() error: %v", err)
+	}
+	_ = resp
+}

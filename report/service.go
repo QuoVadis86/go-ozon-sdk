@@ -39,6 +39,8 @@ func (s *Service) ReportInfo(ctx context.Context, req *ReportInfoRequest) (*Repo
 }
 
 // 财务报告
+//
+// Deprecated: use /v1/finance/balance instead
 func (s *Service) FinanceCashFlowStatementList(ctx context.Context, req *V3FinanceCashFlowStatementListRequest) (*V3FinanceCashFlowStatementListResponse, error) {
 	var resp V3FinanceCashFlowStatementListResponse
 	err := s.Client.Post(ctx, "/v1/finance/cash-flow-statement/list", req, &resp)
@@ -83,6 +85,28 @@ func (s *Service) CreateCompanyProductsReport(ctx context.Context, req *CreateCo
 func (s *Service) CreateStockByWarehouseReport(ctx context.Context, req *V1CreateStockByWarehouseReportRequest) (*CommonCreateReportResponse, error) {
 	var resp CommonCreateReportResponse
 	err := s.Client.Post(ctx, "/v1/report/warehouse/stock", req, &resp)
+	if err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// 获取每订单商品销售报告
+//
+// Deprecated: use /v1/report/finance/realization/list instead
+func (s *Service) CreateCompanyFinanceRealizationPostingReport(ctx context.Context, req *V1CreateCompanyFinanceRealizationPostingReportRequest) (*V1CreateCompanyFinanceRealizationPostingReportResponse, error) {
+	var resp V1CreateCompanyFinanceRealizationPostingReportResponse
+	err := s.Client.Post(ctx, "/v1/report/realization/posting/create", req, &resp)
+	if err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// 获取余额报告
+func (s *Service) GetFinanceBalanceV1(ctx context.Context, req *V1GetFinanceBalanceV1Request) (*V1GetFinanceBalanceV1Response, error) {
+	var resp V1GetFinanceBalanceV1Response
+	err := s.Client.Post(ctx, "/v1/finance/balance", req, &resp)
 	if err != nil {
 		return nil, err
 	}

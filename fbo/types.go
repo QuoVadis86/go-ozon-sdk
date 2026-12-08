@@ -1259,12 +1259,30 @@ type PostingV1PostingFbpListResponsePostingsFinancialData struct {
 	ClusterFrom    string                                                         `json:"cluster_from"`    // 订单发出地区代码。
 }
 
+// Status values
+type Status string
+
+const (
+	StatusAcceptanceInProgress Status = "acceptance_in_progress" // 接收中；
+	StatusArbitration          Status = "arbitration"            // 仲裁；
+	StatusAwaitingApprove      Status = "awaiting_approve"       // 等待确认；
+	StatusAwaitingDeliver      Status = "awaiting_deliver"       // 等待发运；
+	StatusAwaitingPackaging    Status = "awaiting_packaging"     // 等待包装；
+	StatusAwaitingRegistration Status = "awaiting_registration"  // 等待登记；
+	StatusCancelled            Status = "cancelled"              // 已取消；
+	StatusClientArbitration    Status = "client_arbitration"     // 客户配送仲裁；
+	StatusDelivered            Status = "delivered"              // 已配送；
+	StatusDelivering           Status = "delivering"             // 运输中；
+	StatusDriverPickup         Status = "driver_pickup"          // 司机正在送货；
+	StatusNotAccepted          Status = "not_accepted"           // 在分拣中心尚未接收
+)
+
 type PostingV1PostingFbpListResponsePostings struct {
 	FinancialData PostingV1PostingFbpListResponsePostingsFinancialData `json:"financial_data"`
 	InProcessAt   string                                               `json:"in_process_at"`  // 货件开始处理的日期和时间。
 	OrderID       int64                                                `json:"order_id"`       // 该货件所属订单的标识符。
 	OrderNumber   string                                               `json:"order_number"`   // 该货件所属订单的编号。
-	Status        string                                               `json:"status"`         // 货件状态。
+	Status        string                                               `json:"status"`         // 货件状态： - `acceptance_in_progress`——接收中； - `arbitration`——仲裁； - `awaiting_approve`——等待确认； - `awaiting_deliver`——等待发运； - `a...
 	OrderDate     string                                               `json:"order_date"`     // 订单的创建日期。
 	PostingNumber string                                               `json:"posting_number"` // 货件编号。
 	Products      []PostingV1PostingFbpListResponsePostingsProducts    `json:"products"`       // 货件中商品列表。

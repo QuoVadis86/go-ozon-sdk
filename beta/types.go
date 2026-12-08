@@ -11,54 +11,10 @@ type V1PostingFbsSplitResponsePostingParent struct {
 	Products      []V1ProductFbsSplit `json:"products"`       // 货件中的商品列表。
 }
 
-// 退货金额。
-type V1GetFinanceBalanceV1ResponseReturnsMoney struct {
-	CurrencyCode string  `json:"currency_code"` // 货币单位。
-	Value        float64 `json:"value"`         // 金额。
-}
-
-// 合作伙伴忠诚度机制的付款。
-type V1GetFinanceBalanceV1ResponsePartnerMoney struct {
-	CurrencyCode string  `json:"currency_code"` // 货币单位。
-	Value        float64 `json:"value"`         // 金额。
-}
-
-// 买家支付的金额。
-type V1GetFinanceBalanceV1ResponseRevenueMoney struct {
-	CurrencyCode string  `json:"currency_code"` // 货币单位。
-	Value        float64 `json:"value"`         // 金额。
-}
-
-// 退货金额明细。
-type GetFinanceBalanceV1ResponseReturnsDetails struct {
-	PartnerPrograms    V1GetFinanceBalanceV1ResponsePartnerMoney `json:"partner_programs"`
-	PointsForDiscounts string                                    `json:"points_for_discounts"` // 折扣积分。
-	Revenue            V1GetFinanceBalanceV1ResponseRevenueMoney `json:"revenue"`
-}
-
-// Ozon 代理费金额。
-type V1GetFinanceBalanceV1ResponseFeeMoney struct {
-	CurrencyCode string  `json:"currency_code"` // 货币单位。
-	Value        float64 `json:"value"`         // 金额。
-}
-
-// 退货应计金额。
-type GetFinanceBalanceV1ResponseReturns struct {
-	Amount        V1GetFinanceBalanceV1ResponseReturnsMoney `json:"amount"`
-	AmountDetails GetFinanceBalanceV1ResponseReturnsDetails `json:"amount_details"`
-	Fee           V1GetFinanceBalanceV1ResponseFeeMoney     `json:"fee"`
-}
-
 type DescriptionCategoryTipsResponseResult struct {
 	ImagesURL []string `json:"images_url"` // 相似商品图片链接。
 	InfoURL   string   `json:"info_url"`   // 指向Ozon商品橱窗的链接，其中包含相似商品及其信息。
 	TypeID    int64    `json:"type_id"`    // 商品类型标识符。
-}
-
-// 其他服务的应计金额。
-type V1GetFinanceBalanceV1ResponseServicesMoney struct {
-	CurrencyCode string  `json:"currency_code"` // 货币单位。
-	Value        float64 `json:"value"`         // 金额。
 }
 
 // 服务应计金额。
@@ -89,11 +45,6 @@ type V1GetFinanceAccrualPostingsResponsePostingAccruals struct {
 
 type V1GetFinanceAccrualPostingsResponse struct {
 	PostingAccruals []V1GetFinanceAccrualPostingsResponsePostingAccruals `json:"posting_accruals"` // 按货件统计的应计项目列表。
-}
-
-type V1GetFinanceBalanceV1Request struct {
-	DateFrom string `json:"date_from"` // 报告期开始日期，格式为 `YYYY-MM-DD`。
-	DateTo   string `json:"date_to"`   // 报告期结束日期，格式为 `YYYY-MM-DD`。`date_from` 与 `date_to` 之间的最⻓间隔为30 天。
 }
 
 type V1GetProductStairwayDiscountByQuantityResponseStairwaysStairwayStep struct {
@@ -162,12 +113,6 @@ type V1PostingFbsSplitResponsePosting struct {
 	Products      []V1ProductFbsSplit `json:"products"`       // 货件中的商品列表。
 }
 
-// 周期内已支付金额。
-type V1GetFinanceBalanceV1ResponsePaymentsMoney struct {
-	CurrencyCode string  `json:"currency_code"` // 货币单位。
-	Value        float64 `json:"value"`         // 金额。
-}
-
 // 商品展示在哪些橱窗中： - `UNSPECIFIED`——未指定； - `OZON`——仅在Ozon展示； - `SELECT`——仅在Select展示； - `OZON_SELECT`——在Select和Ozon展示； - `NONE`—...
 type V1ProductVisibilityInfoResponseItemShowcasesVisibility string
 
@@ -215,38 +160,6 @@ type V1GetFinanceAccrualByDayRequest struct {
 type V1GetFinanceAccrualByDayResponseAccrualItemFeesItemFeeFee struct {
 	TypeID  int32             `json:"type_id"` // 应计类型标识符。请使用[/v1/finance/accrual/types](#operation/GetFinanceAccrualTypes)方法获取参数值。
 	Accrued MoneyMoneyAccrued `json:"accrued"`
-}
-
-// 销售金额。
-type V1GetFinanceBalanceV1ResponseSalesMoney struct {
-	CurrencyCode string  `json:"currency_code"` // 货币单位。
-	Value        float64 `json:"value"`         // 金额。
-}
-
-// 销售金额明细。
-type GetFinanceBalanceV1ResponseSalesDetails struct {
-	Revenue            V1GetFinanceBalanceV1ResponseRevenueMoney `json:"revenue"`
-	PartnerPrograms    V1GetFinanceBalanceV1ResponsePartnerMoney `json:"partner_programs"`
-	PointsForDiscounts string                                    `json:"points_for_discounts"` // 折扣积分。
-}
-
-// 销售应计金额。
-type GetFinanceBalanceV1ResponseSales struct {
-	Amount        V1GetFinanceBalanceV1ResponseSalesMoney `json:"amount"`
-	AmountDetails GetFinanceBalanceV1ResponseSalesDetails `json:"amount_details"`
-	Fee           V1GetFinanceBalanceV1ResponseFeeMoney   `json:"fee"`
-}
-
-type GetFinanceBalanceV1ResponseService struct {
-	Amount V1GetFinanceBalanceV1ResponseServicesMoney `json:"amount"`
-	Name   string                                     `json:"name"` // 服务的系统名称。
-}
-
-// 收入和支出信息。
-type GetFinanceBalanceV1ResponseCashflows struct {
-	Returns  GetFinanceBalanceV1ResponseReturns   `json:"returns"`
-	Sales    GetFinanceBalanceV1ResponseSales     `json:"sales"`
-	Services []GetFinanceBalanceV1ResponseService `json:"services"` // 其他服务的应计金额。
 }
 
 type V1GetProductStairwayDiscountByQuantityRequest struct {
@@ -320,7 +233,8 @@ type V1GetFinanceAccrualByDayResponseAccrualPostingProductCommission struct {
 type V1GetFinanceAccrualByDayResponseAccrualPostingProduct struct {
 	Commission V1GetFinanceAccrualByDayResponseAccrualPostingProductCommission `json:"commission"`
 	Delivery   V1GetFinanceAccrualByDayResponseAccrualPostingProductDelivery   `json:"delivery"`
-	SKU        int64                                                           `json:"sku"` // Ozon系统中的商品标识符——SKU。
+	SKU        int64                                                           `json:"sku"`      // Ozon系统中的商品标识符——SKU。
+	Quantity   int32                                                           `json:"quantity"` // 产品数量。
 }
 
 // 按货件计算的应计项目。
@@ -345,8 +259,9 @@ const (
 )
 
 type V1GetFinanceAccrualByDayResponseAccrualItemFeesItemFee struct {
-	Fees []V1GetFinanceAccrualByDayResponseAccrualItemFeesItemFeeFee `json:"fees"` // 应计项目。
-	SKU  int64                                                       `json:"sku"`  // Ozon系统中的商品标识符——SKU。
+	Fees     []V1GetFinanceAccrualByDayResponseAccrualItemFeesItemFeeFee `json:"fees"`     // 应计项目。
+	SKU      int64                                                       `json:"sku"`      // Ozon系统中的商品标识符——SKU。
+	Quantity int32                                                       `json:"quantity"` // 产品数量。
 }
 
 // 按商品计算的应计项目。
@@ -520,12 +435,6 @@ type V1PostingFbsSplitResponse struct {
 	Postings      []V1PostingFbsSplitResponsePosting     `json:"postings"` // 订单被拆分后的货件列表。
 }
 
-// 期初余额。
-type V1GetFinanceBalanceV1ResponseOpeningBalanceMoney struct {
-	CurrencyCode string  `json:"currency_code"` // 货币单位。
-	Value        float64 `json:"value"`         // 金额。
-}
-
 type InfoWarehouseStocksResponseStocks struct {
 	WarehouseID int64  `json:"warehouse_id"` // 仓库标识符。
 	FreeStock   int64  `json:"free_stock"`   // 仓库中可供下单的商品数量。
@@ -535,12 +444,6 @@ type InfoWarehouseStocksResponseStocks struct {
 	Reserved    int64  `json:"reserved"`     // 仓库中已预留商品的数量。
 	SKU         int64  `json:"sku"`          // Ozon系统中的商品标识符——SKU。
 	UpdatedAt   string `json:"updated_at"`   // 商品的最后更新时间。
-}
-
-// 期末余额。
-type V1GetFinanceBalanceV1ResponseClosingBalanceMoney struct {
-	CurrencyCode string  `json:"currency_code"` // 货币单位。
-	Value        float64 `json:"value"`         // 金额。
 }
 
 // 应计项目信息。
@@ -562,30 +465,10 @@ type V1GetFinanceAccrualTypesResponse struct {
 	AccrualTypes []V1GetFinanceAccrualTypesResponseAccrualType `json:"accrual_types"` // 应计项目相关信息。
 }
 
-// 周期内已应计金额。
-type V1GetFinanceBalanceV1ResponseAccruedMoney struct {
-	CurrencyCode string  `json:"currency_code"` // 货币单位。
-	Value        float64 `json:"value"`         // 金额。
-}
-
 type V1ProductInfoWarehouseStocksResponse struct {
 	Cursor  string                              `json:"cursor"`   // 用于选择下一批数据的指针。 如果该参数为空，则没有更多数据了。
 	HasNext bool                                `json:"has_next"` // 标记是否返回了所有商品： - `true`——请使用不同的`cursor`值重新请求，以获取剩余的值； - `false`——响应中已包含所有值。
 	Stocks  []InfoWarehouseStocksResponseStocks `json:"stocks"`   // 商品库存信息。
-}
-
-// 周期内的余额总体数据。
-type GetFinanceBalanceV1ResponseTotal struct {
-	Accrued        V1GetFinanceBalanceV1ResponseAccruedMoney        `json:"accrued"`
-	ClosingBalance V1GetFinanceBalanceV1ResponseClosingBalanceMoney `json:"closing_balance"`
-	OpeningBalance V1GetFinanceBalanceV1ResponseOpeningBalanceMoney `json:"opening_balance"`
-	Payments       []V1GetFinanceBalanceV1ResponsePaymentsMoney     `json:"payments"` // 周期内的付款。
-}
-
-// 余额报告。
-type V1GetFinanceBalanceV1Response struct {
-	Cashflows GetFinanceBalanceV1ResponseCashflows `json:"cashflows"`
-	Total     GetFinanceBalanceV1ResponseTotal     `json:"total"`
 }
 
 type V1ProductVisibilitySetResponse struct {
@@ -695,7 +578,47 @@ type PostingV1GetFbpPostingResponsePostingProducts struct {
 	WeightMax              float64          `json:"weight_max"` // 单件商品最大重量。
 }
 
+// 按数量折扣变更状态。可能的取值： - `ERROR`——修改折扣时出错。请再次调用方法 [/v1/product/stairway-discount/by-quantity/set](#operation/ProductAPI_SetPro...
+type Status string
+
+const (
+	StatusINProcess Status = "IN_PROCESS"
+	StatusError     Status = "ERROR"
+	StatusSuccess   Status = "SUCCESS"
+)
+
 // 货件信息。
+// Substatus values
+type Substatus string
+
+const (
+	SubstatusPostingAcceptanceInProgress        Substatus = "posting_acceptance_in_progress"         // 验收中；
+	SubstatusPostingInArbitration               Substatus = "posting_in_arbitration"                 // 仲裁；
+	SubstatusPostingCreated                     Substatus = "posting_created"                        // 已创建；
+	SubstatusPostingInCarriage                  Substatus = "posting_in_carriage"                    // 在运输中；
+	SubstatusPostingNotInCarriage               Substatus = "posting_not_in_carriage"                // 未添加到运输；
+	SubstatusPostingRegistered                  Substatus = "posting_registered"                     // 已登记；
+	SubstatusPostingTransferringToDelivery      Substatus = "posting_transferring_to_delivery"       // ，当 `status = awaiting_deliver` 时——正在运送到物流公司；
+	SubstatusPostingAwaitingPassportData        Substatus = "posting_awaiting_passport_data"         // 等待护照信息；
+	SubstatusPostingAwaitingRegistration        Substatus = "posting_awaiting_registration"          // 等待登记；
+	SubstatusPostingRegistrationError           Substatus = "posting_registration_error"             // 登记错误；
+	SubstatusPostingSplitPending                Substatus = "posting_split_pending"                  // 已创建；
+	SubstatusPostingCanceled                    Substatus = "posting_canceled"                       // 已取消；
+	SubstatusPostingInClientArbitration         Substatus = "posting_in_client_arbitration"          // 客户配送仲裁；
+	SubstatusPostingDelivered                   Substatus = "posting_delivered"                      // 已配送；
+	SubstatusPostingReceived                    Substatus = "posting_received"                       // 已收到；
+	SubstatusPostingConditionallyDelivered      Substatus = "posting_conditionally_delivered"        // 可能已收；
+	SubstatusPostingInCourierService            Substatus = "posting_in_courier_service"             // 快递员派件中；
+	SubstatusPostingInPickupPoint               Substatus = "posting_in_pickup_point"                // 在取货点；
+	SubstatusPostingOnWayToCity                 Substatus = "posting_on_way_to_city"                 // 正在前往您的城市；
+	SubstatusPostingOnWayToPickupPoint          Substatus = "posting_on_way_to_pickup_point"         // 正在前往取货点；
+	SubstatusPostingReturnedToWarehouse         Substatus = "posting_returned_to_warehouse"          // 已退回仓库；
+	SubstatusPostingTransferredToCourierService Substatus = "posting_transferred_to_courier_service" // 正在交给配送服务；
+	SubstatusPostingDriverPickUp                Substatus = "posting_driver_pick_up"                 // 司机正在送货；
+	SubstatusPostingNotInSortCenter             Substatus = "posting_not_in_sort_center"             // 未被分拣中心接收；
+	SubstatusShipFailed                         Substatus = "ship_failed"                            // 货件备货失败
+)
+
 type PostingV1GetFbpPostingResponsePosting struct {
 	AnalyticsData PostingV1GetFbpPostingResponsePostingAnalyticsData `json:"analytics_data"`
 	Cancellation  PostingV1GetFbpPostingResponsePostingCancellation  `json:"cancellation"`
@@ -706,8 +629,9 @@ type PostingV1GetFbpPostingResponsePosting struct {
 	OrderNumber   string                                             `json:"order_number"`    // 该货件所属订单的编号。
 	PostingNumber string                                             `json:"posting_number"`  // 货件标识符。
 	Products      []PostingV1GetFbpPostingResponsePostingProducts    `json:"products"`        // 货件中商品列表。
-	Status        int64                                              `json:"status"`          // 货件状态。
-	Substatus     string                                             `json:"substatus"`       // 货件子状态。
+	Status        int64                                              `json:"-"`               // Legacy numeric status from the previous Swagger.
+	StatusText    string                                             `json:"status"`          // Textual status returned by Ozon.
+	Substatus     string                                             `json:"substatus"`       // 货件子状态： - `posting_acceptance_in_progress`——验收中； - `posting_in_arbitration`——仲裁； - `posting_created`——已创建； - `posting_in_...
 	TPLProviderID int64                                              `json:"tpl_provider_id"` // 配送服务商标识符。
 }
 
@@ -869,15 +793,6 @@ type ReturnV1BoxGetByBarcodeResponseWarehouse struct {
 	Name string `json:"name"` // 仓库名称。
 }
 
-type V1CreateCompanyFinanceRealizationPostingReportRequest struct {
-	Month int32 `json:"month"` // 月份。
-	Year  int32 `json:"year"`  // 年份。
-}
-
-type V1CreateCompanyFinanceRealizationPostingReportResponse struct {
-	Code string `json:"code"` // 报告的唯一标识符。使用方法[/v1/report/info](#operation/ReportAPI_ReportInfo)获取报告。
-}
-
 // 集装箱应计项目。
 type V1GetFinanceAccrualByDayResponseAccrualContainerFees struct {
 	Fees []V1GetFinanceAccrualByDayResponseAccrualContainerFeesContainerFee `json:"fees"` // 应计项目。
@@ -904,11 +819,33 @@ const (
 	V1ProductVisibilitySetResponseItemsShowcasesVisibilityListEnumSelect      V1ProductVisibilitySetResponseItemsShowcasesVisibilityListEnum = "SELECT"
 )
 
-// 按数量折扣变更状态。可能的取值： - `ERROR`——修改折扣时出错。请再次调用方法 [/v1/product/stairway-discount/by-quantity/set](#operation/ProductAPI_SetPro...
-type Status string
+type V1CreateFinanceRealizationNumberPostingReportRequest struct {
+	Number string `json:"number"` // 销售报告编号。使用方法[/v1/report/finance/realization/list](#operation/ReportFinanceRealizationList)获取。
+}
 
-const (
-	StatusINProcess Status = "IN_PROCESS"
-	StatusError     Status = "ERROR"
-	StatusSuccess   Status = "SUCCESS"
-)
+type V1CreateFinanceRealizationNumberPostingReportResponse struct {
+	Code string `json:"code"` // 报告标识符。使用方法[/v1/report/info](#operation/ReportAPI_ReportInfo)获取报告。
+}
+
+type V1CreateFinanceRealizationNumberReportRequest struct {
+	Number string `json:"number"` // 销售报告编号。使用方法[/v1/report/finance/realization/list](#operation/ReportFinanceRealizationList)获取。
+}
+
+type V1CreateFinanceRealizationNumberReportResponse struct {
+	Code string `json:"code"` // 报告标识符。使用方法[/v1/report/info](#operation/ReportAPI_ReportInfo)获取报告。
+}
+
+type V1ReportFinanceRealizationListRequest struct {
+	From string `json:"from"` // 报告期开始日期。
+	To   string `json:"to"`   // 报告期结束日期。最长期限为31天。
+}
+
+type V1ReportFinanceRealizationListResponse struct {
+	Reports []V1ReportFinanceRealizationListResponseReport `json:"reports"` // 报告列表。
+}
+
+type V1ReportFinanceRealizationListResponseReport struct {
+	From   string `json:"from"`   // 报告期开始。
+	Number string `json:"number"` // 报告编号。获取标识符： - 商品的销售报告——使用方法[/v1/report/finance/realization/number/create](#operation/CreateFinanceRealizationNumberRepor...
+	To     string `json:"to"`     // 报告期结束。
+}

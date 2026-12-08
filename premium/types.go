@@ -245,47 +245,24 @@ const (
 	DimensionDay              Dimension = "day"              // 日；
 	DimensionWeek             Dimension = "week"             // 星期；
 	DimensionMonth            Dimension = "month"            // 月
-	DimensionYear             Dimension = "year"             // 年；
-	DimensionCategory1        Dimension = "category1"        // 一级类别；
-	DimensionCategory2        Dimension = "category2"        // 二级类别；
-	DimensionBrand            Dimension = "brand"            // 品牌；
-	DimensionModelID          Dimension = "modelID"          // 型号；
-	DimensionDescriptionType  Dimension = "descriptionType"  // 商品类型
 )
 
 // Metrics values
 type Metrics string
 
 const (
-	MetricsRevenue           Metrics = "revenue"             // 订购的金额
-	MetricsOrderedUnits      Metrics = "ordered_units"       // 订购的商品
-	MetricsUnknownMetric     Metrics = "unknown_metric"      // 未知指标
-	MetricsHitsViewSearch    Metrics = "hits_view_search"    // 在搜索和类别中的指标
-	MetricsHitsViewPdp       Metrics = "hits_view_pdp"       // 商品卡片上的指标
-	MetricsHitsView          Metrics = "hits_view"           // 总展示次数
-	MetricsHitsTocartSearch  Metrics = "hits_tocart_search"  // 从搜索或类别添加到购物车
-	MetricsHitsTocartPdp     Metrics = "hits_tocart_pdp"     // 从商品卡片添加到购物车
-	MetricsHitsTocart        Metrics = "hits_tocart"         // 添加到购物车的总数
-	MetricsSessionViewSearch Metrics = "session_view_search" // 带有在搜索结果或目录中展示的会话。计算在搜索结果或目录中有浏览的唯一身份访问者
-	MetricsSessionViewPdp    Metrics = "session_view_pdp"    // 在商品卡片上显示的会话。计算查看过商品卡片的唯一身份访问者
-	MetricsSessionView       Metrics = "session_view"        // 所有会话。计算唯一身份访问者
-	MetricsConvTocartSearch  Metrics = "conv_tocart_search"  // 从商品卡片转换到购物车
-	MetricsConvTocartPdp     Metrics = "conv_tocart_pdp"     // 从商品卡片转换到购物车的总转化率
-	MetricsConvTocart        Metrics = "conv_tocart"         // 购物车总转化率
-	MetricsReturns           Metrics = "returns"             // 退货
-	MetricsCancellations     Metrics = "cancellations"       // 取消的商品
-	MetricsDeliveredUnits    Metrics = "delivered_units"     // 交付的商品
-	MetricsPositionCategory  Metrics = "position_category"   // 在搜索和类别中的的位置
+	MetricsRevenue      Metrics = "revenue"       // 订购的金额
+	MetricsOrderedUnits Metrics = "ordered_units" // 订购的商品
 )
 
 type AnalyticsAnalyticsGetDataRequest struct {
 	Dimension []SellerServiceanalyticsDimension `json:"dimension"` // 报告中的分组数据。 所有卖家可用的分组方法： - `unknownDimension` — 未知商品标识符； - `sku` — 商品标识符； - `spu` — 商品标识符 — 统一商品卡片； - `day` — 日； - `week` ...
 	Filters   []AnalyticsFilter                 `json:"filters"`   // 过滤器。
 	Limit     int64                             `json:"limit"`     // 响应的值个数： - 最大值 — 1000， - 最小值 — 1.
-	Metrics   []AnalyticsMetric                 `json:"metrics"`   // 最多指定14个指标。如有更多，您将收到 `InvalidArgument`的错误。 生成报告所依据的指标列表。 所有卖家可用的指标： - `revenue` — 订购的金额， - `ordered_units` — 订购的商品。 仅对Pre...
+	Metrics   []AnalyticsMetric                 `json:"metrics"`   // 最多指定14个指标。如有更多，您将收到 `InvalidArgument`的错误。 生成报告所依据的指标列表。 所有卖家可用的指标： - `revenue` — 订购的金额， - `ordered_units` — 订购的商品。
 	Offset    int64                             `json:"offset"`    // 响应中要跳过的元素数字。例如，如果 `offset = 10`, 那么答案将从找到的第11个元素开始。
 	Sort      []AnalyticsSorting                `json:"sort"`      // 报告排列设置。
-	DateFrom  string                            `json:"date_from"` // 数据将出现在报告中的日期。 若您没有Premium订阅，请指定过去三个月内的日期。
+	DateFrom  string                            `json:"date_from"` // 数据将出现在报告中的日期。 请指定过去三个月内的日期。
 	DateTo    string                            `json:"date_to"`   // 数据将出现在报告中的截止日期。
 }
 
