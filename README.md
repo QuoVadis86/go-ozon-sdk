@@ -79,8 +79,8 @@ ozon version
 ozon update --check
 ozon update
 ozon list
-ozon find inventory
-ozon find 'FBS orders'
+ozon find stock
+ozon find 'fbs posting list'
 ozon list Product
 ozon list --json Product
 ozon describe Product GetProductList
@@ -88,7 +88,9 @@ ozon describe Product GetProductList
 
 `list --json` prints callable methods and request/response types. `describe` prints the method's request and response JSON Schemas plus `call` command arguments. Both include a `deprecated` boolean and a `deprecation` note for old methods. Neither command needs credentials or SDK source files.
 
-`find` searches all services and returns a compact JSON guide: matching methods, exact `call` arguments, known required fields and alternatives, a request template when available, and the main response fields. Its `effect` is `read`, `write`, or `unknown`; only maintained guides classify an operation. Swagger examples are labeled `swagger_example` and may contain placeholder IDs. Use `ozon find --limit 10 QUERY` for more candidates. `describe` retains the full schema and includes available Swagger request constraints.
+`find` matches API keywords against method names, paths, and descriptions; every keyword must match. It returns JSON with the best candidate's request and response hints, plus shorter cards for alternatives. Its `effect` is `read`, `write`, or `unknown`; only maintained guides classify an operation. Swagger examples are labeled `swagger_example` and may contain placeholder IDs. Use `ozon find --limit 10 'product stock'` for more candidates. `describe` retains the full schema and includes available Swagger request constraints.
+
+For order history, search `fbs posting list` and `fbo posting list`. Their guides include a seven-day request template, a verified 89-day history window, and pagination hints. An order can contain multiple postings, so count distinct order numbers when reporting orders.
 
 `ozon update` downloads and verifies the latest CLI for your platform from GitHub Releases, then replaces the installed executable; `--check` only checks versions. Install v0.8.2 or later once, then future updates take one command. The executable's directory must be writable by your user. Development builds started with `go run` support only `--check`.
 
@@ -136,7 +138,7 @@ Profiles can be used without an unlock prompt. For non-interactive addition, use
 
 ### For AI agents and scripts
 
-An agent with only the CLI executable can start with `ozon find QUERY`: it returns a compact method guide with request constraints, a template when available, response field names, and exact `call` arguments. Use `describe` when the complete nested schema is needed. With environment credentials set:
+An agent with only the CLI executable can turn the task into API keywords and run `ozon find 'get product stock'`. The first match includes request constraints, a template when available, response field names, and exact `call` arguments. Use `describe` when the complete nested schema is needed. With environment credentials set:
 
 ```bash
 ozon find 'product list'
