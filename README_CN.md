@@ -79,12 +79,16 @@ ozon version
 ozon update --check
 ozon update
 ozon list
+ozon find 库存
+ozon find FBS订单
 ozon list Product
 ozon list --json Product
 ozon describe Product GetProductList
 ```
 
 `list --json` 输出可调用方法及请求、响应类型；`describe` 输出该方法的请求与响应 JSON Schema，并给出可执行的 `call` 命令参数。两者都包含 `deprecated` 布尔字段；旧方法还会给出 `deprecation` 说明。无需凭据或 SDK 源码即可查看。
+
+`find` 会跨服务搜索，返回简短的 JSON 指南：候选方法、准确的 `call` 参数、已知必填项与互斥条件、可用的请求模板及主要响应字段。`effect` 为 `read`、`write` 或 `unknown`，只有维护过的用法指南才会标注读写性质。Swagger 示例会标为 `swagger_example`，其中的示例 ID 需替换。用 `ozon find --limit 10 关键词` 查看更多候选；`describe` 保留完整 schema，并附上 Swagger 已提供的请求约束。
 
 `ozon update` 从 GitHub Releases 下载并校验当前系统的最新 CLI，然后替换已安装的程序；`--check` 只检查版本。首次请安装 v0.8.2 或更新版本，之后更新只需一条命令。安装目录需要当前用户有写权限；通过 `go run` 启动的开发版只能使用 `--check`。
 
@@ -99,7 +103,7 @@ ozon call Seller SellerInfo
 ozon call --input request.json Product GetProductList
 ```
 
-需要请求体的方法接收 JSON 对象。`--input -` 从标准输入读取，`--data` 可直接传 JSON；成功响应写入标准输出，错误以 JSON 写入标准错误并返回非零退出码。标志应放在服务名与方法名之前。
+需要请求体的方法接收 JSON 对象。`--input -` 从标准输入读取，`--data` 可直接传 JSON；成功响应写入标准输出，错误以 JSON 写入标准错误并返回非零退出码。标志应放在服务名与方法名之前。`--dry-run` 还会检查 Swagger 中的必填项、互斥条件和简单数量限制；Swagger 可能不完整，这些约束不会阻止真实 API 调用。
 
 请求参数可保存在 JSON 文件中；使用 `--output` 保存成功响应：
 
@@ -109,7 +113,7 @@ ozon call --dry-run --input request.json Product GetProductList  # 只预览，�
 ozon call --output response.json --input request.json Product GetProductList
 ```
 
-`request.json` 可供下次调用复用。`--output` 仅在调用成功后创建 `response.json`，不会覆盖已有文件；结果仍写入标准输出。`--dry-run` 不需要凭据或网络，可先检查 SDK 编码后的请求参数。
+`request.json` 可供下次调用复用。`--output` 仅在调用成功后创建 `response.json`，不会覆盖已有文件；结果仍写入标准输出。加上 `--output-only` 可只保存、不打印大段响应。`--dry-run` 不需要凭据或网络，可先检查 SDK 编码后的请求参数。
 
 失败时不生成响应文件，而是在标准错误输出 `{"ok":false,"error":{"type":"api","message":"...","status_code":400,"code":7}}` 等 JSON。命令参数或 JSON 输入错误的 `type` 为 `cli`，不带 HTTP 状态码。
 
@@ -132,15 +136,15 @@ ozon profile remove shop-b    # 删除凭据
 
 ### 适合 AI Agent 与脚本
 
-只有 CLI 可执行文件的 Agent 可按“发现方法 → 查看字段 → 调用”的顺序工作。先运行 `ozon list --json Product`，再运行 `ozon describe Product GetProductList`，根据 `request_schema` 中的 JSON 字段构造请求。`describe` 还返回 `response_schema` 和 `call` 参数数组。已设置环境变量凭据时，例如：
+只有 CLI 可执行文件的 Agent 可先运行 `ozon find 关键词`，一条命令获得候选方法、请求约束与模板、主要响应字段及准确的 `call` 参数。需要完整嵌套 schema 时再用 `describe`。已设置环境变量凭据时，例如：
 
 ```bash
-ozon list --json Product
+ozon find 商品列表
 ozon describe Product GetProductList
 printf '%s\n' '{"filter":{},"limit":10}' | ozon call --input - Product GetProductList
 ```
 
-加密 profile 也可以直接配合管道输入 JSON，无需额外交互。请求解析错误会提示对应的 `describe` 命令。Schema 展示 SDK 支持的 JSON 字段、说明与已知枚举值；具体必填条件仍以 Ozon API 为准。可选参数包括 `--language zh-Hans`、`--timeout 10s` 和 `--base-url URL`。
+加密 profile 也可以直接配合管道输入 JSON，无需额外交互。请求解析错误会提示对应的 `describe` 命令。Schema 展示 SDK 支持的 JSON 字段、说明、已知枚举及 Swagger 提供的请求约束；上游可能未完整描述所有规则和响应变体。可选参数包括 `--language zh-Hans`、`--timeout 10s` 和 `--base-url URL`。
 
 CLI 使用本机专属密钥加密保存凭据；同一用户重装 CLI 后仍可自动读取，无需口令。
 

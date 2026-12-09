@@ -79,12 +79,16 @@ ozon version
 ozon update --check
 ozon update
 ozon list
+ozon find inventory
+ozon find 'FBS orders'
 ozon list Product
 ozon list --json Product
 ozon describe Product GetProductList
 ```
 
 `list --json` prints callable methods and request/response types. `describe` prints the method's request and response JSON Schemas plus `call` command arguments. Both include a `deprecated` boolean and a `deprecation` note for old methods. Neither command needs credentials or SDK source files.
+
+`find` searches all services and returns a compact JSON guide: matching methods, exact `call` arguments, known required fields and alternatives, a request template when available, and the main response fields. Its `effect` is `read`, `write`, or `unknown`; only maintained guides classify an operation. Swagger examples are labeled `swagger_example` and may contain placeholder IDs. Use `ozon find --limit 10 QUERY` for more candidates. `describe` retains the full schema and includes available Swagger request constraints.
 
 `ozon update` downloads and verifies the latest CLI for your platform from GitHub Releases, then replaces the installed executable; `--check` only checks versions. Install v0.8.2 or later once, then future updates take one command. The executable's directory must be writable by your user. Development builds started with `go run` support only `--check`.
 
@@ -99,7 +103,7 @@ ozon call Seller SellerInfo
 ozon call --input request.json Product GetProductList
 ```
 
-Methods with a request body accept a JSON object. `--input -` reads standard input, while `--data` accepts inline JSON. Successful responses go to standard output; errors are JSON on standard error with a nonzero exit code. Put flags before the service and method names.
+Methods with a request body accept a JSON object. `--input -` reads standard input, while `--data` accepts inline JSON. Successful responses go to standard output; errors are JSON on standard error with a nonzero exit code. Put flags before the service and method names. `--dry-run` checks documented required fields, alternatives, and simple bounds; Swagger may be incomplete, so these constraints do not block live calls.
 
 Keep the request in a JSON file and save successful responses with `--output`:
 
@@ -109,7 +113,7 @@ ozon call --dry-run --input request.json Product GetProductList  # Preview witho
 ozon call --output response.json --input request.json Product GetProductList
 ```
 
-The request file can be reused for another call. `--output` creates `response.json` only after a successful call, refuses to overwrite an existing file, and still prints the response to standard output. `--dry-run` needs no credentials or network access to show the SDK-encoded request.
+The request file can be reused for another call. `--output` creates `response.json` only after a successful call, refuses to overwrite an existing file, and still prints the response to standard output. Add `--output-only` to save without printing a large response. `--dry-run` needs no credentials or network access to show the SDK-encoded request.
 
 On failure, no response file is created. Standard error contains JSON such as `{"ok":false,"error":{"type":"api","message":"...","status_code":400,"code":7}}`. Flag and JSON input errors use `type: "cli"` without an HTTP status.
 
@@ -132,15 +136,15 @@ Profiles can be used without an unlock prompt. For non-interactive addition, use
 
 ### For AI agents and scripts
 
-An agent with only the CLI executable can follow: discover a method, inspect its JSON fields, then call it. Run `ozon list --json Product`, then `ozon describe Product GetProductList`, and use the `request_schema` to build the request. `describe` also returns `response_schema` and a `call` argument array. With environment credentials set:
+An agent with only the CLI executable can start with `ozon find QUERY`: it returns a compact method guide with request constraints, a template when available, response field names, and exact `call` arguments. Use `describe` when the complete nested schema is needed. With environment credentials set:
 
 ```bash
-ozon list --json Product
+ozon find 'product list'
 ozon describe Product GetProductList
 printf '%s\n' '{"filter":{},"limit":10}' | ozon call --input - Product GetProductList
 ```
 
-Encrypted profiles also work with piped JSON input without a prompt. Request decoding errors point to the corresponding `describe` command. Schemas show SDK JSON fields, descriptions, and known enum values; consult the Ozon API for required fields. Other options include `--language zh-Hans`, `--timeout 10s`, and `--base-url URL`.
+Encrypted profiles also work with piped JSON input without a prompt. Request decoding errors point to the corresponding `describe` command. Schemas show SDK JSON fields, descriptions, known enum values, and available Swagger request constraints. Some API rules and response variants are not fully documented upstream. Other options include `--language zh-Hans`, `--timeout 10s`, and `--base-url URL`.
 
 The CLI encrypts credentials with a machine-bound key. The same user can reinstall the CLI and read the vault automatically, without a password.
 

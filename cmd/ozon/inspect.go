@@ -32,10 +32,32 @@ type serviceEntry struct {
 }
 
 type cliMetadata struct {
-	Methods map[string]string            `json:"methods"`
-	Types   map[string]string            `json:"types"`
-	Fields  map[string]map[string]string `json:"fields"`
-	Enums   map[string][]string          `json:"enums"`
+	Methods    map[string]string            `json:"methods"`
+	Types      map[string]string            `json:"types"`
+	Fields     map[string]map[string]string `json:"fields"`
+	Enums      map[string][]string          `json:"enums"`
+	Operations map[string]operationDoc      `json:"operations"`
+}
+
+type fieldLimits struct {
+	Minimum  *float64 `json:"minimum,omitempty"`
+	Maximum  *float64 `json:"maximum,omitempty"`
+	MinItems *int     `json:"minItems,omitempty"`
+	MaxItems *int     `json:"maxItems,omitempty"`
+}
+
+type operationDoc struct {
+	Path            string                 `json:"path"`
+	HTTPMethod      string                 `json:"http_method"`
+	RequestRequired []string               `json:"request_required,omitempty"`
+	NestedRequired  map[string][]string    `json:"nested_required,omitempty"`
+	RequestOneOf    [][]string             `json:"request_one_of,omitempty"`
+	RequestLimits   map[string]fieldLimits `json:"request_limits,omitempty"`
+	RequestExample  json.RawMessage        `json:"request_example,omitempty"`
+}
+
+func operationFor(serviceName, methodName string) operationDoc {
+	return docs.Operations[strings.ToLower(serviceName)+"."+methodName]
 }
 
 //go:embed metadata.json
@@ -133,13 +155,18 @@ func describe(args []string, out io.Writer) error {
 		command := []string{"ozon", "call"}
 		result := struct {
 			methodInfo
+			Path           string                 `json:"path,omitempty"`
+			HTTPMethod     string                 `json:"http_method,omitempty"`
 			RequestSchema  map[string]interface{} `json:"request_schema,omitempty"`
 			ResponseSchema map[string]interface{} `json:"response_schema"`
 			Call           []string               `json:"call"`
 			SchemaNote     string                 `json:"schema_note"`
-		}{methodInfo: info, SchemaNote: "Schemas describe SDK JSON fields and known enum values; API-required fields are not inferred."}
+		}{methodInfo: info, SchemaNote: "Field shapes come from the SDK; request constraints come from the bundled Swagger and may be incomplete."}
+		op := operationFor(serviceName, method.Name)
+		result.Path, result.HTTPMethod = op.Path, op.HTTPMethod
 		if info.HasRequest {
 			result.RequestSchema = schemaDocument(bound.Type().In(1))
+			addRequestConstraints(result.RequestSchema, op)
 			command = append(command, "--input", "-")
 		}
 		if bound.Type().NumOut() == 2 {
@@ -157,6 +184,70 @@ func describe(args []string, out io.Writer) error {
 		return writeJSON(out, result)
 	}
 	return fmt.Errorf("unknown method %s.%s (use ozon list %s)", serviceName, args[1], serviceName)
+}
+
+func addRequestConstraints(schema map[string]interface{}, op operationDoc) {
+	if len(op.RequestRequired) != 0 {
+		schema["required"] = op.RequestRequired
+	}
+	if len(op.RequestOneOf) != 0 {
+		choices := make([]map[string]interface{}, 0, len(op.RequestOneOf))
+		for _, required := range op.RequestOneOf {
+			choices = append(choices, map[string]interface{}{"required": required})
+		}
+		schema["oneOf"] = choices
+	}
+	properties, _ := schema["properties"].(map[string]interface{})
+	for name, limits := range op.RequestLimits {
+		field, ok := properties[name].(map[string]interface{})
+		if !ok {
+			continue
+		}
+		if limits.Minimum != nil {
+			field["minimum"] = *limits.Minimum
+		}
+		if limits.Maximum != nil {
+			field["maximum"] = *limits.Maximum
+		}
+		if limits.MinItems != nil {
+			field["minItems"] = *limits.MinItems
+		}
+		if limits.MaxItems != nil {
+			field["maxItems"] = *limits.MaxItems
+		}
+	}
+	for path, required := range op.NestedRequired {
+		if nested := nestedSchema(schema, path); nested != nil {
+			nested["required"] = required
+		}
+	}
+}
+
+func nestedSchema(root map[string]interface{}, path string) map[string]interface{} {
+	current := root
+	defs, _ := root["$defs"].(map[string]map[string]interface{})
+	for _, part := range strings.Split(path, ".") {
+		properties, _ := current["properties"].(map[string]interface{})
+		node, _ := properties[strings.TrimSuffix(part, "[]")].(map[string]interface{})
+		if node == nil {
+			return nil
+		}
+		if strings.HasSuffix(part, "[]") {
+			node, _ = node["items"].(map[string]interface{})
+			if node == nil {
+				return nil
+			}
+		}
+		if ref, _ := node["$ref"].(string); ref != "" {
+			name := strings.TrimPrefix(ref, "#/$defs/")
+			node = defs[name]
+		}
+		if node == nil {
+			return nil
+		}
+		current = node
+	}
+	return current
 }
 
 func writeJSON(out io.Writer, value interface{}) error {
