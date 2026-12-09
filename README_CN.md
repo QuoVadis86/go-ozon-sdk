@@ -79,8 +79,8 @@ ozon version
 ozon update --check
 ozon update
 ozon list
-ozon find 库存
-ozon find FBS订单
+ozon find stock
+ozon find 'fbs posting list'
 ozon list Product
 ozon list --json Product
 ozon describe Product GetProductList
@@ -88,7 +88,9 @@ ozon describe Product GetProductList
 
 `list --json` 输出可调用方法及请求、响应类型；`describe` 输出该方法的请求与响应 JSON Schema，并给出可执行的 `call` 命令参数。两者都包含 `deprecated` 布尔字段；旧方法还会给出 `deprecation` 说明。无需凭据或 SDK 源码即可查看。
 
-`find` 会跨服务搜索，返回简短的 JSON 指南：候选方法、准确的 `call` 参数、已知必填项与互斥条件、可用的请求模板及主要响应字段。`effect` 为 `read`、`write` 或 `unknown`，只有维护过的用法指南才会标注读写性质。Swagger 示例会标为 `swagger_example`，其中的示例 ID 需替换。用 `ozon find --limit 10 关键词` 查看更多候选；`describe` 保留完整 schema，并附上 Swagger 已提供的请求约束。
+`find` 用 API 关键词匹配方法名、路径和说明，要求每个关键词都命中。它返回 JSON：首位候选包含请求与响应提示，其余候选是较短的摘要。`effect` 为 `read`、`write` 或 `unknown`，只有维护过的用法指南才会标注读写性质。Swagger 示例会标为 `swagger_example`，其中的示例 ID 需替换。用 `ozon find --limit 10 'product stock'` 查看更多候选；`describe` 保留完整 schema，并附上 Swagger 已提供的请求约束。
+
+查询历史订单时分别搜索 `fbs posting list` 和 `fbo posting list`。这两个方法的指南提供最近七天的请求模板、已验证可用的 89 天历史查询窗口及翻页提示。一个订单可能对应多个货件，统计订单数时应按订单号去重。
 
 `ozon update` 从 GitHub Releases 下载并校验当前系统的最新 CLI，然后替换已安装的程序；`--check` 只检查版本。首次请安装 v0.8.2 或更新版本，之后更新只需一条命令。安装目录需要当前用户有写权限；通过 `go run` 启动的开发版只能使用 `--check`。
 
@@ -136,10 +138,10 @@ ozon profile remove shop-b    # 删除凭据
 
 ### 适合 AI Agent 与脚本
 
-只有 CLI 可执行文件的 Agent 可先运行 `ozon find 关键词`，一条命令获得候选方法、请求约束与模板、主要响应字段及准确的 `call` 参数。需要完整嵌套 schema 时再用 `describe`。已设置环境变量凭据时，例如：
+只有 CLI 可执行文件的 Agent 可先把任务拆成 API 关键词，运行 `ozon find 'get product stock'`；首位结果会给出请求约束与模板、主要响应字段及准确的 `call` 参数。需要完整嵌套 schema 时再用 `describe`。已设置环境变量凭据时，例如：
 
 ```bash
-ozon find 商品列表
+ozon find 'product list'
 ozon describe Product GetProductList
 printf '%s\n' '{"filter":{},"limit":10}' | ozon call --input - Product GetProductList
 ```

@@ -17,15 +17,15 @@ func TestFindGivesCompactTaskGuide(t *testing.T) {
 	for _, tc := range []struct {
 		query, service, method, effect string
 	}{
-		{"所有库存", "Prices", "GetProductInfoStocks", "read"},
-		{"上架额度", "Product", "GetUploadQuota", "read"},
-		{"今天还能上架多少", "Product", "GetUploadQuota", "read"},
-		{"更新库存", "Prices", "ProductsStocksV2", "write"},
-		{"FBS订单", "FBS", "PostingFbsList", "read"},
-		{"查询退货列表", "Returns", "ReturnsList", "unknown"},
-		{"商品详情", "Product", "GetProductInfoList", "unknown"},
-		{"商品属性", "Product", "GetProductAttributesV4", "unknown"},
-		{"FBO订单", "FBO", "PostingFbpList", "unknown"},
+		{"stock", "Prices", "GetProductInfoStocks", "read"},
+		{"upload quota", "Product", "GetUploadQuota", "read"},
+		{"product list", "Product", "GetProductList", "read"},
+		{"fbs posting list", "FBS", "PostingFbsList", "read"},
+		{"review list", "Review", "ReviewListV2", "read"},
+		{"returns list", "Returns", "ReturnsList", "unknown"},
+		{"product info", "Product", "GetProductInfoList", "unknown"},
+		{"product attribute", "Product", "GetProductAttributesV4", "unknown"},
+		{"FBO posting list", "FBO", "PostingFbpList", "read"},
 	} {
 		t.Run(tc.query, func(t *testing.T) {
 			var out bytes.Buffer
@@ -51,9 +51,9 @@ func TestFindGivesCompactTaskGuide(t *testing.T) {
 	}
 }
 
-func TestFindListQueryDoesNotSuggestDetailMethod(t *testing.T) {
+func TestFindKeywordIntersection(t *testing.T) {
 	var out bytes.Buffer
-	if err := run(context.Background(), []string{"find", "查询退货列表"}, nil, nil, &out, io.Discard); err != nil {
+	if err := run(context.Background(), []string{"find", "chat list"}, nil, nil, &out, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	var result struct {
@@ -63,15 +63,80 @@ func TestFindListQueryDoesNotSuggestDetailMethod(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, match := range result.Matches {
-		if !strings.Contains(strings.ToLower(match.Method), "list") {
-			t.Fatalf("detail method suggested for list query: %s", match.Method)
+		if match.Service != "Chat" || !strings.Contains(strings.ToLower(match.Method), "list") {
+			t.Fatalf("unrelated method suggested for two keywords: %s.%s", match.Service, match.Method)
 		}
+	}
+}
+
+func TestFindKeepsAlternativesShort(t *testing.T) {
+	var out bytes.Buffer
+	if err := run(context.Background(), []string{"find", "stock"}, nil, nil, &out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	var result struct {
+		Matches []findMatch `json:"matches"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Matches) < 2 || len(result.Matches[0].RequestParams) == 0 {
+		t.Fatalf("missing detailed first match or alternatives: %s", out.String())
+	}
+	for _, alternative := range result.Matches[1:] {
+		if len(alternative.RequestParams) != 0 || len(alternative.ResponsePaths) != 0 || len(alternative.ResponseFields) == 0 {
+			t.Fatalf("alternative is too detailed or lacks response fields: %+v", alternative)
+		}
+	}
+}
+
+func TestFindEnglishKeywordsAcrossServices(t *testing.T) {
+	for _, tc := range []struct {
+		query, service, method string
+	}{
+		{"product info", "Product", "GetProductInfoList"},
+		{"FBS postings", "FBS", "PostingFbsList"},
+		{"FBO postings", "FBO", "PostingFbpList"},
+		{"return list", "Returns", "ReturnsList"},
+		{"finance transactions", "Finance", "FinanceTransactionListV3"},
+		{"chat list", "Chat", "ChatListV3"},
+		{"import product price", "Prices", "ImportProductsPrices"},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+			var out bytes.Buffer
+			if err := run(context.Background(), []string{"find", tc.query}, nil, nil, &out, io.Discard); err != nil {
+				t.Fatal(err)
+			}
+			var result struct {
+				Matches []findMatch `json:"matches"`
+			}
+			if err := json.Unmarshal(out.Bytes(), &result); err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Matches) == 0 || result.Matches[0].Service != tc.service || result.Matches[0].Method != tc.method {
+				t.Fatalf("unexpected top match: %s", out.String())
+			}
+		})
+	}
+	var out bytes.Buffer
+	if err := run(context.Background(), []string{"find", "stock unknownterm"}, nil, nil, &out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	var result struct {
+		Matches []findMatch `json:"matches"`
+		Hint    string      `json:"hint"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Matches) != 0 || result.Hint == "" {
+		t.Fatalf("unmatched keyword should have a clear no-match hint: %s", out.String())
 	}
 }
 
 func TestFindDoesNotOfferSwaggerExampleForWrite(t *testing.T) {
 	var out bytes.Buffer
-	if err := run(context.Background(), []string{"find", "更新库存"}, nil, nil, &out, io.Discard); err != nil {
+	if err := run(context.Background(), []string{"find", "ProductsStocksV2"}, nil, nil, &out, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	var result struct {
@@ -87,7 +152,7 @@ func TestFindDoesNotOfferSwaggerExampleForWrite(t *testing.T) {
 
 func TestFindFBSOrdersTemplatePassesDryRun(t *testing.T) {
 	var out bytes.Buffer
-	if err := run(context.Background(), []string{"find", "FBS订单"}, nil, nil, &out, io.Discard); err != nil {
+	if err := run(context.Background(), []string{"find", "fbs posting list"}, nil, nil, &out, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	var result struct {
@@ -112,9 +177,42 @@ func TestFindFBSOrdersTemplatePassesDryRun(t *testing.T) {
 	}
 }
 
+func TestFindOrderHistoryGuides(t *testing.T) {
+	for _, tc := range []struct {
+		query, service, method string
+	}{
+		{"fbs posting list", "FBS", "PostingFbsList"},
+		{"fbo posting list", "FBO", "PostingFbpList"},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+			var out bytes.Buffer
+			if err := run(context.Background(), []string{"find", tc.query}, nil, nil, &out, io.Discard); err != nil {
+				t.Fatal(err)
+			}
+			var result struct {
+				Matches []findMatch `json:"matches"`
+			}
+			if err := json.Unmarshal(out.Bytes(), &result); err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Matches) == 0 || result.Matches[0].Service != tc.service || result.Matches[0].Method != tc.method {
+				t.Fatalf("unexpected history method: %s", out.String())
+			}
+			match := result.Matches[0]
+			if match.HistoryDays != 89 || len(match.RequestTemplate) == 0 || !strings.Contains(strings.Join(match.ResponsePaths, ","), "order_number") {
+				t.Fatalf("history guidance missing: %+v", match)
+			}
+			out.Reset()
+			if err := run(context.Background(), []string{"call", "--dry-run", "--data", string(match.RequestTemplate), tc.service, tc.method}, func(string) string { return "" }, nil, &out, io.Discard); err != nil {
+				t.Fatalf("history template fails dry run: %v", err)
+			}
+		})
+	}
+}
+
 func TestFindReviewTemplateHasValidDateFilters(t *testing.T) {
 	var out bytes.Buffer
-	if err := run(context.Background(), []string{"find", "评价列表"}, nil, nil, &out, io.Discard); err != nil {
+	if err := run(context.Background(), []string{"find", "review list"}, nil, nil, &out, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	var result struct {

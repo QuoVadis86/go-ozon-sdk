@@ -81,7 +81,7 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  ozon update [--check]  (update the installed CLI from GitHub Releases)")
 	fmt.Fprintln(w, "  ozon list [service]")
 	fmt.Fprintln(w, "  ozon list --json [service]")
-	fmt.Fprintln(w, "  ozon find [--limit N] <keywords>  (compact method, request, and response guide)")
+	fmt.Fprintln(w, "  ozon find [--limit N] <api keywords>  (JSON method search; all keywords must match)")
 	fmt.Fprintln(w, "  ozon describe <service> <method>  (JSON request and response schemas)")
 	fmt.Fprintln(w, "  ozon config-path")
 	fmt.Fprintln(w, "  ozon profile add|set|list|remove [flags] [name]")
@@ -93,7 +93,7 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "                --language RU|EN|TR|zh-Hans  --timeout 30s  --base-url URL")
 	fmt.Fprintln(w, "Use --output FILE to save a successful response without creating an empty file on failure.")
 	fmt.Fprintln(w, "Set OZON_CLIENT_ID and OZON_API_KEY, or use an encrypted profile. Flags must precede service and method.")
-	fmt.Fprintln(w, "AI workflow: find a task, inspect the suggested request/response, then call; use describe for full schemas.")
+	fmt.Fprintln(w, "AI workflow: search API keywords (e.g. get product stock), then call; use describe for full schemas.")
 }
 
 func service(client *ozon.Client, name string) (reflect.Value, string, error) {
