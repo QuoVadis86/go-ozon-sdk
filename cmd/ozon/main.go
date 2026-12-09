@@ -50,6 +50,8 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdin i
 		return runUpdate(ctx, args[1:], stdout)
 	case "list":
 		return listCommand(args[1:], stdout, stderr)
+	case "find":
+		return findCommand(args[1:], stdout)
 	case "describe":
 		return describe(args[1:], stdout)
 	case "config-path":
@@ -79,6 +81,7 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  ozon update [--check]  (update the installed CLI from GitHub Releases)")
 	fmt.Fprintln(w, "  ozon list [service]")
 	fmt.Fprintln(w, "  ozon list --json [service]")
+	fmt.Fprintln(w, "  ozon find [--limit N] <keywords>  (compact method, request, and response guide)")
 	fmt.Fprintln(w, "  ozon describe <service> <method>  (JSON request and response schemas)")
 	fmt.Fprintln(w, "  ozon config-path")
 	fmt.Fprintln(w, "  ozon profile add|set|list|remove [flags] [name]")
@@ -86,11 +89,11 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  ozon call [flags] <service> <method>")
 	fmt.Fprintln(w, "Profile add/set flags: --client-id ID  --api-key-env NAME  --config FILE")
 	fmt.Fprintln(w, "Profiles are encrypted with a key derived from this machine and user; no password is needed.")
-	fmt.Fprintln(w, "Flags for call: --profile NAME  --config FILE  --input FILE|-  --data JSON  --output FILE  --dry-run")
+	fmt.Fprintln(w, "Flags for call: --profile NAME  --config FILE  --input FILE|-  --data JSON  --output FILE  --output-only  --dry-run")
 	fmt.Fprintln(w, "                --language RU|EN|TR|zh-Hans  --timeout 30s  --base-url URL")
 	fmt.Fprintln(w, "Use --output FILE to save a successful response without creating an empty file on failure.")
 	fmt.Fprintln(w, "Set OZON_CLIENT_ID and OZON_API_KEY, or use an encrypted profile. Flags must precede service and method.")
-	fmt.Fprintln(w, "AI workflow: list --json, describe a method, then call with --input - and JSON on stdin.")
+	fmt.Fprintln(w, "AI workflow: find a task, inspect the suggested request/response, then call; use describe for full schemas.")
 }
 
 func service(client *ozon.Client, name string) (reflect.Value, string, error) {
@@ -165,6 +168,7 @@ func call(ctx context.Context, args []string, getenv func(string) string, stdin 
 	input := fs.String("input", "", "JSON file, or - for stdin")
 	data := fs.String("data", "", "inline JSON request")
 	output := fs.String("output", "", "save a successful JSON response to a new file")
+	outputOnly := fs.Bool("output-only", false, "save the response without also printing it (requires --output)")
 	dryRun := fs.Bool("dry-run", false, "validate and print the request without calling the API")
 	profile := fs.String("profile", getenv("OZON_PROFILE"), "named credential profile")
 	configFile := fs.String("config", "", "profile config path")
@@ -182,6 +186,9 @@ func call(ctx context.Context, args []string, getenv func(string) string, stdin 
 	}
 	if *dryRun && *output != "" {
 		return errors.New("--dry-run and --output cannot be used together")
+	}
+	if *outputOnly && *output == "" {
+		return errors.New("--output-only requires --output")
 	}
 	if *timeout <= 0 {
 		return errors.New("--timeout must be positive")
@@ -202,7 +209,14 @@ func call(ctx context.Context, args []string, getenv func(string) string, stdin 
 	if err != nil {
 		return err
 	}
-	method := svc.MethodByName(fs.Arg(1))
+	methodName := fs.Arg(1)
+	for i := 0; i < svc.Type().NumMethod(); i++ {
+		if strings.EqualFold(svc.Type().Method(i).Name, methodName) {
+			methodName = svc.Type().Method(i).Name
+			break
+		}
+	}
+	method := svc.MethodByName(methodName)
 	if !method.IsValid() || !validMethod(method.Type()) {
 		return fmt.Errorf("unknown method %s.%s (use ozon list %s)", serviceName, fs.Arg(1), serviceName)
 	}
@@ -231,6 +245,11 @@ func call(ctx context.Context, args []string, getenv func(string) string, stdin 
 		if err := decoder.Decode(new(interface{})); err != io.EOF {
 			return errors.New("request must contain exactly one JSON value")
 		}
+		if *dryRun {
+			if err := validateSwaggerRequest(body, operationFor(serviceName, methodName)); err != nil {
+				return err
+			}
+		}
 		values = append(values, req)
 	} else if *input != "" || *data != "" {
 		return fmt.Errorf("%s.%s does not accept a request body", serviceName, fs.Arg(1))
@@ -248,7 +267,7 @@ func call(ctx context.Context, args []string, getenv func(string) string, stdin 
 			Service string          `json:"service"`
 			Method  string          `json:"method"`
 			Request json.RawMessage `json:"request"`
-		}{Service: serviceName, Method: fs.Arg(1), Request: request})
+		}{Service: serviceName, Method: methodName, Request: request})
 	}
 	var saved *responseOutput
 	if *output != "" {
@@ -276,6 +295,9 @@ func call(ctx context.Context, args []string, getenv func(string) string, stdin 
 		if err := saved.commit(response); err != nil {
 			return err
 		}
+	}
+	if *outputOnly {
+		return nil
 	}
 	_, err = stdout.Write(response)
 	return err
