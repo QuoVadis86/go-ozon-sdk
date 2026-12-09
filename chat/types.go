@@ -129,8 +129,8 @@ const (
 )
 
 type V3User struct {
-	ID   string `json:"id"`    // 聊天参与者的身份。
-	Type Type   `json:"type_"` // 聊天参与者类型： - `Customer` — 买家， - `Seller` — 卖家， - `Crm` — 系统信息， - `Courier` — 快递员， - `Support` — 客服， - `NotificationUser` —...
+	ID   string `json:"id"`   // 聊天参与者的身份。
+	Type Type   `json:"type"` // 聊天参与者类型： - `Customer` — 买家， - `Seller` — 卖家， - `Crm` — 系统信息， - `Courier` — 快递员， - `Support` — 客服， - `NotificationUser` —...
 }
 
 // 聊天室信息。

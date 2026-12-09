@@ -259,7 +259,7 @@ type PickedSegmentSegment struct {
 	Description string                   `json:"description"` // 群体描述。
 	ID          int64                    `json:"id"`          // 群体标识符。
 	Name        string                   `json:"name"`        // 群体名称。
-	Type        PickedSegmentSegmentType `json:"type_"`
+	Type        PickedSegmentSegmentType `json:"type"`
 }
 
 type ParameterPickedSegment struct {
@@ -270,7 +270,7 @@ type ParameterPickedSegment struct {
 type V1SellerActionsCreateVoucherRequestVoucherParameter struct {
 	CountCodes int64                                                   `json:"count_codes"` // 促销码数量。
 	IsPrivate  bool                                                    `json:"is_private"`  // `true`，表示促销码公开可用。
-	Type       V1SellerActionsCreateVoucherRequestVoucherParameterType `json:"type_"`
+	Type       V1SellerActionsCreateVoucherRequestVoucherParameterType `json:"type"`
 }
 
 type V1SellerActionsCreateVoucherRequest struct {
@@ -335,7 +335,7 @@ const (
 // 促销码参数。
 type ActionParameterVoucherParameter struct {
 	IsPrivate  bool                                `json:"is_private"` // `true`，表示促销码不公开。
-	Type       ActionParameterVoucherParameterType `json:"type_"`
+	Type       ActionParameterVoucherParameterType `json:"type"`
 	CountCodes int64                               `json:"count_codes"` // 促销码代码。
 }
 
@@ -398,7 +398,7 @@ type ActionParameter struct {
 	Warehouses             []string                        `json:"warehouses"`       // 仓库列表。
 	DiscountValue          float64                         `json:"discount_value"`   // 折扣幅度。 如果活动机制为"免息分期付款"，将返回分期周期。
 	MinOrderAmount         float64                         `json:"min_order_amount"` // 折扣生效的订单金额门槛。
-	Type                   ActionsListRequestActionType    `json:"type_"`
+	Type                   ActionsListRequestActionType    `json:"type"`
 }
 
 type ActionsListResponseAction struct {

@@ -150,7 +150,7 @@ type ListDropOffPointsForUpdateFBSWarehouseResponseDropOffPoint struct {
 	DiscountPercent      float64                                                                    `json:"discount_percent"` // 交付货件的折扣百分比。
 	ID                   string                                                                     `json:"id"`               // 揽收点标识符。
 	LastTransitTimeLocal TypeTimeOfDay                                                              `json:"last_transit_time_local"`
-	Type                 ListDropOffPointsForUpdateFBSWarehouseResponseDropOffPointDropOffPointType `json:"type_"`
+	Type                 ListDropOffPointsForUpdateFBSWarehouseResponseDropOffPointDropOffPointType `json:"type"`
 	Address              string                                                                     `json:"address"` // 揽收点地址。
 	Coordinates          DropOffPointCoordinates                                                    `json:"coordinates"`
 }
@@ -240,7 +240,7 @@ type V1GetWarehouseFBSOperationStatusResponse struct {
 	Error  GetWarehouseFBSOperationStatusResponseError  `json:"error"`
 	Result GetWarehouseFBSOperationStatusResponseResult `json:"result"`
 	Status GetWarehouseFBSOperationStatusResponseStatus `json:"status"`
-	Type   GetWarehouseFBSOperationStatusResponseType   `json:"type_"`
+	Type   GetWarehouseFBSOperationStatusResponseType   `json:"type"`
 }
 
 type V2WarehouseListV2Request struct {
@@ -283,7 +283,7 @@ type FirstMile struct {
 	TimeslotFrom        string            `json:"timeslot_from"`          // 时间段开始时间。
 	TimeslotID          int64             `json:"timeslot_id"`            // 时间段识别符。
 	TimeslotTo          string            `json:"timeslot_to"`            // 时间段结束时间。
-	Type                FirstMileTypeEnum `json:"type_"`
+	Type                FirstMileTypeEnum `json:"type"`
 }
 
 type WorkingDays string
@@ -388,7 +388,7 @@ type ListDropOffPointsForCreateFBSWarehouseResponseDropOffPoint struct {
 	DiscountPercent      float64                                                          `json:"discount_percent"` // 交付货件的折扣百分比。
 	ID                   string                                                           `json:"id"`               // 揽收点标识符。
 	LastTransitTimeLocal TypeTimeOfDay                                                    `json:"last_transit_time_local"`
-	Type                 V1ListDropOffPointsForCreateFBSWarehouseResponseDropOffPointType `json:"type_"`
+	Type                 V1ListDropOffPointsForCreateFBSWarehouseResponseDropOffPointType `json:"type"`
 }
 
 // 揽收点坐标。
@@ -520,7 +520,7 @@ type ValidationResultValidationError struct {
 	RestrictionPrice V1Money                             `json:"restriction_price"`
 	RestrictionVwc   float64                             `json:"restriction_vwc"` // 体积和重量特征限制值——体积和重量特征。
 	TemplateID       int32                               `json:"template_id"`     // 设置配送限制的订单配送服务 ID。
-	Type             ValidationResultValidationErrorType `json:"type_"`
+	Type             ValidationResultValidationErrorType `json:"type"`
 }
 
 // 商品尺寸信息。

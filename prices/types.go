@@ -122,7 +122,7 @@ const (
 )
 
 type GetProductInfoStocksResponseStock struct {
-	Type         Type              `json:"type_"`         // 仓库类型： - `fbs`——卖家仓库，由 Ozon 配送； - `rfbs`——卖家仓库，由卖家自行配送； - `fbo`——Ozon 仓库； - `fbp`——合作伙伴仓库。
+	Type         Type              `json:"type"`          // 仓库类型： - `fbs`——卖家仓库，由 Ozon 配送； - `rfbs`——卖家仓库，由卖家自行配送； - `fbo`——Ozon 仓库； - `fbp`——合作伙伴仓库。
 	WarehouseIds []int64           `json:"warehouse_ids"` // 存放或曾经存放该商品的仓库标识符。
 	Present      int32             `json:"present"`       // 现在在仓库中。
 	Reserved     int32             `json:"reserved"`      // 已预定。

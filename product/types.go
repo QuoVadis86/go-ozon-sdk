@@ -154,7 +154,7 @@ const (
 
 type V3GetProductInfoListResponsePromotion struct {
 	IsEnabled bool                                      `json:"is_enabled"` // 如果促销活动已启用，则为 `true`。
-	Type      V3GetProductInfoListResponsePromotionType `json:"type_"`
+	Type      V3GetProductInfoListResponsePromotionType `json:"type"`
 }
 
 // 商品型号信息。
@@ -703,7 +703,7 @@ const (
 
 type ImportProductRequestPromotion struct {
 	Operation Operation `json:"operation"` // 促销活动操作属性： - `ENABLE` — 启用， - `DISABLE` — 禁用， - `UNKNOWN` — 保持默认，不做修改。
-	Type      string    `json:"type_"`     // 促销活动类型： - `REVIEWS_PROMO` — “快速收集评价”促销活动。
+	Type      string    `json:"type"`      // 促销活动类型： - `REVIEWS_PROMO` — “快速收集评价”促销活动。
 }
 
 type GetProductInfoDescriptionResponse struct {

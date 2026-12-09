@@ -116,7 +116,7 @@ const (
 // 订阅。
 type InfoResponseSubscription struct {
 	IsPremium bool                         `json:"is_premium"` // `true`，前提是有订阅。
-	Type      InfoResponseSubscriptionType `json:"type_"`
+	Type      InfoResponseSubscriptionType `json:"type"`
 }
 
 type V1SellerInfoResponse struct {

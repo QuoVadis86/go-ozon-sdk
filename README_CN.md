@@ -88,7 +88,7 @@ ozon describe Product GetProductList
 
 `ozon update` 从 GitHub Releases 下载并校验当前系统的最新 CLI，然后替换已安装的程序；`--check` 只检查版本。首次请安装 v0.8.2 或更新版本，之后更新只需一条命令。安装目录需要当前用户有写权限；通过 `go run` 启动的开发版只能使用 `--check`。
 
-在交互终端启动 CLI 时会显示字符画字标；JSON 命令和重定向输出不会混入字标，便于脚本与 AI Agent 解析。
+在交互终端不带参数运行 `ozon` 时，会显示字符画字标和用法。帮助命令、子命令和重定向输出均不显示字标，便于脚本与 AI Agent 解析。
 
 ### 调用 API
 
