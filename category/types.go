@@ -14,7 +14,7 @@ type V1GetAttributesResponseAttribute struct {
 	ID                  int64  `json:"id"`                    // 特性ID。
 	IsCollection        bool   `json:"is_collection"`         // 标志、特征 — 值集： - `true` — 特征 — 值集, - `false` — 特性由单个值组成。
 	IsRequired          bool   `json:"is_required"`           // 强制性特征标志: - `true` — 强制性特征, - `false` — 可不指出特征。
-	Type                string `json:"type_"`                 // 特征类型。
+	Type                string `json:"type"`                  // 特征类型。
 }
 
 // 回复语言： - `EN` — 英语， - `RU` — 俄语， - `TR` — 土耳其语， - `ZH_HANS` — 中文。 默认情况下，使用俄语。

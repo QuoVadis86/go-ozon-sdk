@@ -412,7 +412,7 @@ type GetReturnsListResponseReturnsItem struct {
 	Place              GetReturnsListResponsePlaceNow       `json:"place"`
 	Storage            GetReturnsListResponseStorage        `json:"storage"`
 	ClearingID         int64                                `json:"clearing_id"`  // 初始货件条形码。
-	Type               string                               `json:"type_"`        // 退货类型： `Cancellation` - 取消订单（交货前）； `FullReturn` - 完全拒收（交货时）； `PartialReturn` - 部分拒收（交货时）； `ClientReturn` - 客户退货（交货后）； `Un...
+	Type               string                               `json:"type"`         // 退货类型： `Cancellation` - 取消订单（交货前）； `FullReturn` - 完全拒收（交货时）； `PartialReturn` - 部分拒收（交货时）； `ClientReturn` - 客户退货（交货后）； `Un...
 	OrderID            int64                                `json:"order_id"`     // 订单ID。
 	OrderNumber        string                               `json:"order_number"` // 订单编号。
 	TargetPlace        GetReturnsListResponsePlaceTarget    `json:"target_place"`

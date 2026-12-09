@@ -64,7 +64,7 @@ type GetStrategyListResponseStrategy struct {
 	Enabled          bool       `json:"enabled"`           // 策略状态： - `true` —— 开启， - `false` —— 关闭。
 	ID               string     `json:"id"`                // 策略ID。
 	Name             string     `json:"name"`              // 策略名称。
-	Type             Type       `json:"type_"`             // 策略类型： - `MIN_EXT_PRICE` —— 系统性， - `COMP_PRICE` —— 用户性。
+	Type             Type       `json:"type"`              // 策略类型： - `MIN_EXT_PRICE` —— 系统性， - `COMP_PRICE` —— 用户性。
 	UpdateType       UpdateType `json:"update_type"`       // 策略最后变化的类型: - `strategyEnabled` — 恢复， - `strategyDisabled` — 停止， - `strategyChanged` — 更新， - `strategyCreated` — 创建， - `s...
 	UpdatedAt        string     `json:"updated_at"`        // 最后一次修改的日期。
 	ProductsCount    int64      `json:"products_count"`    // 策略中的商品数量。
@@ -87,7 +87,7 @@ type V1CreatePricingStrategyResponse struct {
 // 方法操作结果。
 type V1GetStrategyResponseResult struct {
 	Name        string         `json:"name"`        // 策略名称。
-	Type        Type           `json:"type_"`       // 策略类型： - `MIN_EXT_PRICE` —— 系统策略， - `COMP_PRICE` —— 用户策略。
+	Type        Type           `json:"type"`        // 策略类型： - `MIN_EXT_PRICE` —— 系统策略， - `COMP_PRICE` —— 用户策略。
 	UpdateType  UpdateType     `json:"update_type"` // 上次策略更改的类型： - `strategyEnabled` —— 恢复， - `strategyDisabled` —— 停止， - `strategyChanged` —— 更新， - `strategyCreated` —— 创建， ...
 	Competitors []V1Competitor `json:"competitors"` // 竞争对手列表。
 	Enabled     bool           `json:"enabled"`     // 策略状态： - `true` —— 打开， - `false` —— 关闭。

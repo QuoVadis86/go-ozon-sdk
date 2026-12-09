@@ -757,11 +757,7 @@ func appendType(out *[]string, name string, s Schema, cache map[string]string, s
 			ft = shared
 			needsEnumImport = true
 		}
-		jtag := pn
-		if pn == "type" {
-			jtag = "type_"
-		}
-		line := fmt.Sprintf("\t%s %s `json:\"%s\"`", fn, ft, jtag)
+		line := fmt.Sprintf("\t%s %s `json:\"%s\"`", fn, ft, pn)
 		if desc != "" {
 			comment := sanitizeComment(desc)
 			if comment != "" {

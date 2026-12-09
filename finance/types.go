@@ -279,7 +279,7 @@ type TransactionListV3ResponseOperation struct {
 	OperationID          int64              `json:"operation_id"`           // 操作ID。
 	OperationTypeName    string             `json:"operation_type_name"`    // 操作类型名称。
 	ReturnDeliveryCharge float64            `json:"return_delivery_charge"` // 退货和取消订单费用适用于2021年2月1日之前有效的费率，以及超大商品的费用。
-	Type                 Type               `json:"type_"`                  // 收费类型： - `all` — 所有, - `orders` — 订单, - `returns` — 退货和取消订单, - `services` — 服务费, - `compensation` — 补贴, - `transferDelive...
+	Type                 Type               `json:"type"`                   // 收费类型： - `all` — 所有, - `orders` — 订单, - `returns` — 退货和取消订单, - `services` — 服务费, - `compensation` — 补贴, - `transferDelive...
 	Amount               float64            `json:"amount"`                 // 交易总额。
 	DeliveryCharge       float64            `json:"delivery_charge"`        // 适用于2021年2月1日之前有效的关税以及大件商品的运费。
 	Items                []OperationItem    `json:"items"`                  // 商品信息。

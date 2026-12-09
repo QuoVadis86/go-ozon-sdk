@@ -696,7 +696,7 @@ type ReturnV1BoxGetByBarcodeResponse struct {
 	ReturnType           ReturnV1BoxGetByBarcodeResponseReturnType           `json:"return_type"`
 	State                ReturnV1BoxGetByBarcodeResponseState                `json:"state"`
 	SupplyID             int64                                               `json:"supply_id"` // 交货标识符。
-	Type                 ReturnV1BoxGetByBarcodeResponseType                 `json:"type_"`
+	Type                 ReturnV1BoxGetByBarcodeResponseType                 `json:"type"`
 	UpdatedAt            string                                              `json:"updated_at"` // 最后更新日期。
 	UtilizationReason    ReturnV1BoxGetByBarcodeResponseUtilizationReason    `json:"utilization_reason"`
 	VolumeInLitres       float64                                             `json:"volume_in_litres"` // 箱子体积，单位为升。
@@ -708,7 +708,7 @@ type ReturnV1BoxGetByBarcodeResponse struct {
 type ReturnV1BoxGetByBarcodeResponseDestinationWarehouse struct {
 	ID   int64                                                   `json:"id"`   // 仓库标识符。
 	Name string                                                  `json:"name"` // 仓库名称。
-	Type ReturnV1BoxGetByBarcodeResponseDestinationWarehouseType `json:"type_"`
+	Type ReturnV1BoxGetByBarcodeResponseDestinationWarehouseType `json:"type"`
 }
 
 // 仓库类型： - `UNSPECIFIED`——未指定； - `SELLER_WAREHOUSE`——卖方仓库； - `OZON_WAREHOUSE`——Ozon仓库。
