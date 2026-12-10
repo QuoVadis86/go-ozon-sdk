@@ -55,9 +55,9 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdin i
 		_, err = fmt.Fprintln(stdout, path)
 		return err
 	case "profiles":
-		return runProfile(append([]string{"list"}, args[1:]...), getenv, stdout, stderr)
+		return runProfile(ctx, append([]string{"list"}, args[1:]...), getenv, stdout, stderr)
 	case "profile":
-		return runProfile(args[1:], getenv, stdout, stderr)
+		return runProfile(ctx, args[1:], getenv, stdout, stderr)
 	case "call":
 		return call(ctx, args[1:], getenv, stdin, stdout, stderr)
 	default:
@@ -75,9 +75,10 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  ozon describe <service> <method>  (JSON request and response schemas)")
 	fmt.Fprintln(w, "  ozon config-path")
 	fmt.Fprintln(w, "  ozon profile add|set|list|remove [flags] [name]")
-	fmt.Fprintln(w, "  ozon profiles [--config FILE]  (alias for profile list)")
+	fmt.Fprintln(w, "  ozon profiles [--json] [--config FILE]  (alias for profile list)")
 	fmt.Fprintln(w, "  ozon call [flags] <service> <method>")
-	fmt.Fprintln(w, "Profile add/set flags: --client-id ID  --api-key-env NAME  --config FILE")
+	fmt.Fprintln(w, "Profile add/set flags: --client-id ID  --api-key-env NAME  --config FILE  --base-url URL")
+	fmt.Fprintln(w, "Profile list flags: --json  --config FILE  (show names and API key expiration without secrets)")
 	fmt.Fprintln(w, "Profiles are encrypted with a key derived from this machine and user; no password is needed.")
 	fmt.Fprintln(w, "Flags for call: --profile NAME  --config FILE  --input FILE|-  --data JSON  --output FILE  --output-only  --dry-run")
 	fmt.Fprintln(w, "                --language RU|EN|TR|zh-Hans  --timeout 30s  --base-url URL")

@@ -6,11 +6,13 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"time"
 )
 
 type profileCredentials struct {
-	ClientID string `json:"client_id"`
-	APIKey   string `json:"api_key"`
+	ClientID  string     `json:"client_id"`
+	APIKey    string     `json:"api_key"`
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 }
 
 type profileConfig struct {
@@ -40,6 +42,28 @@ func profileNames(config profileConfig) []string {
 	return names
 }
 
+type profileSummary struct {
+	Name      string     `json:"name"`
+	ExpiresAt *time.Time `json:"expires_at"`
+	Status    string     `json:"status"`
+}
+
+func profileSummaries(config profileConfig, now time.Time) []profileSummary {
+	summaries := make([]profileSummary, 0, len(config.Profiles))
+	for _, name := range profileNames(config) {
+		expiresAt := config.Profiles[name].ExpiresAt
+		status := "unknown"
+		if expiresAt != nil {
+			status = "unexpired"
+			if !now.Before(*expiresAt) {
+				status = "expired"
+			}
+		}
+		summaries = append(summaries, profileSummary{Name: name, ExpiresAt: expiresAt, Status: status})
+	}
+	return summaries
+}
+
 func credentialsFor(profile, override string, getenv func(string) string) (string, string, error) {
 	if profile == "" {
 		clientID, apiKey := getenv("OZON_CLIENT_ID"), getenv("OZON_API_KEY")
@@ -62,6 +86,9 @@ func credentialsFor(profile, override string, getenv func(string) string) (strin
 	}
 	if credentials.ClientID == "" || credentials.APIKey == "" {
 		return "", "", fmt.Errorf("profile %q needs client_id and api_key", profile)
+	}
+	if credentials.ExpiresAt != nil && !time.Now().Before(*credentials.ExpiresAt) {
+		return "", "", fmt.Errorf("profile %q API key expired at %s; update it with ozon profile set", profile, credentials.ExpiresAt.Format(time.RFC3339))
 	}
 	return credentials.ClientID, credentials.APIKey, nil
 }
