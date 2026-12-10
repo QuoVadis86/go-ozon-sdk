@@ -69,9 +69,23 @@ API 错误可用 `errors.As` 识别为 `*transport.APIError`，其中包含 HTTP
 
 ## 2. CLI
 
-### 下载与运行
+### 快速安装
 
-从 [Releases](https://github.com/QuoVadis86/go-ozon-sdk/releases) 下载与你的系统和架构匹配的压缩包，解压后运行 `ozon`（Windows 为 `ozon.exe`）。**使用 CLI 不需要安装 Go。** 将程序加入 `PATH` 后可直接使用以下命令；否则在 macOS/Linux 上写 `./ozon`，在 Windows PowerShell 中写 `.\ozon.exe`。
+复制对应平台的命令到终端即可。安装脚本自动识别 x64/ARM64，从 [Releases](https://github.com/QuoVadis86/go-ozon-sdk/releases/latest) 获取最新已发布的二进制文件、校验 SHA-256 后安装；**使用 CLI 不需要安装 Go**。
+
+macOS 或 Linux：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/QuoVadis86/go-ozon-sdk/main/scripts/install.sh | sh
+```
+
+Windows PowerShell：
+
+```powershell
+irm https://raw.githubusercontent.com/QuoVadis86/go-ozon-sdk/main/scripts/install.ps1 | iex
+```
+
+macOS/Linux 默认安装到 `~/.local/bin`；如有需要，脚本会将其加入 shell 启动文件，安装后重新打开终端即可使用。Windows 默认安装到 `%LOCALAPPDATA%\Programs\ozon`，并加入用户 `PATH`。可在运行前设置 `OZON_INSTALL_DIR` 指定其他目录；也可以从 [Releases](https://github.com/QuoVadis86/go-ozon-sdk/releases) 手动下载。
 
 ```bash
 ozon help

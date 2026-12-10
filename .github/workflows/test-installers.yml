@@ -1,0 +1,34 @@
+name: Test CLI installers
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/test-installers.yml'
+      - 'scripts/install.sh'
+      - 'scripts/install.ps1'
+  workflow_dispatch:
+
+jobs:
+  unix:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install latest release
+        shell: bash
+        run: |
+          OZON_INSTALL_DIR="$RUNNER_TEMP/ozon" sh scripts/install.sh
+          "$RUNNER_TEMP/ozon/ozon" version
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install latest release
+        shell: pwsh
+        run: |
+          $env:OZON_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'ozon'
+          & ./scripts/install.ps1
+          & (Join-Path $env:OZON_INSTALL_DIR 'ozon.exe') version

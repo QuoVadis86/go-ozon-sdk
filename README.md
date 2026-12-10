@@ -69,9 +69,23 @@ Use `errors.As` to inspect API failures as `*transport.APIError`, including the 
 
 ## 2. CLI
 
-### Download and run
+### Install
 
-Download the archive for your OS and architecture from [Releases](https://github.com/QuoVadis86/go-ozon-sdk/releases), extract it, and run `ozon` (`ozon.exe` on Windows). **The CLI does not require Go on the user's machine.** Add the executable to `PATH` to use the commands below; otherwise use `./ozon` on macOS/Linux or `.\ozon.exe` in Windows PowerShell.
+Copy the command for your platform into a terminal. The installer detects x64/ARM64, downloads the latest published binary from [Releases](https://github.com/QuoVadis86/go-ozon-sdk/releases/latest), verifies its SHA-256 checksum, and installs it without Go.
+
+macOS or Linux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/QuoVadis86/go-ozon-sdk/main/scripts/install.sh | sh
+```
+
+Windows PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/QuoVadis86/go-ozon-sdk/main/scripts/install.ps1 | iex
+```
+
+On macOS/Linux, the binary goes to `~/.local/bin`; if needed, the installer adds that directory to your shell startup file. Open a new terminal after installation. On Windows, it goes to `%LOCALAPPDATA%\Programs\ozon` and is added to your user `PATH`. Set `OZON_INSTALL_DIR` before running the installer to choose another directory. You can also [download an archive manually](https://github.com/QuoVadis86/go-ozon-sdk/releases).
 
 ```bash
 ozon help
