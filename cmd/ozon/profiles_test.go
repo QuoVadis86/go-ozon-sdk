@@ -34,7 +34,8 @@ func TestEncryptedProfileLifecycle(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "nested", "config.json")
 	getenv := testProfileEnv(path)
 	var out, stderr bytes.Buffer
-	expiresAt := time.Now().UTC().Add(24 * time.Hour).Format(time.RFC3339Nano)
+	displayExpiresAt := time.Now().UTC().Add(24 * time.Hour)
+	expiresAt := displayExpiresAt.Format(time.RFC3339Nano)
 	seen := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/v1/roles" {
@@ -76,8 +77,15 @@ func TestEncryptedProfileLifecycle(t *testing.T) {
 		}
 	}
 	out.Reset()
-	if err := run(context.Background(), []string{"profile", "list"}, getenv, nil, &out, &stderr); err != nil || out.String() != "shop-a\nshop-b\n" {
+	if err := run(context.Background(), []string{"profile", "list"}, getenv, nil, &out, &stderr); err != nil || !strings.Contains(out.String(), "EXPIRES AT (UTC)") || !strings.Contains(out.String(), "shop-a") || !strings.Contains(out.String(), "shop-b") || !strings.Contains(out.String(), "unexpired") || !strings.Contains(out.String(), displayExpiresAt.Format(time.RFC3339)) {
 		t.Fatalf("profiles: %q, %v", out.String(), err)
+	}
+	out.Reset()
+	if err := run(context.Background(), []string{"profile", "list", "--names"}, getenv, nil, &out, &stderr); err != nil || out.String() != "shop-a\nshop-b\n" {
+		t.Fatalf("profile names: %q, %v", out.String(), err)
+	}
+	if err := run(context.Background(), []string{"profile", "list", "--json", "--names"}, getenv, nil, &out, &stderr); err == nil {
+		t.Fatal("conflicting list formats accepted")
 	}
 	out.Reset()
 	if err := run(context.Background(), []string{"profiles", "--json"}, getenv, nil, &out, &stderr); err != nil {
@@ -112,7 +120,7 @@ func TestEncryptedProfileLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	out.Reset()
-	if err := run(context.Background(), []string{"profiles"}, getenv, nil, &out, &stderr); err != nil || out.String() != "shop-a\n" {
+	if err := run(context.Background(), []string{"profiles"}, getenv, nil, &out, &stderr); err != nil || !strings.Contains(out.String(), "shop-a") || strings.Contains(out.String(), "shop-b") {
 		t.Fatalf("profiles after remove: %q, %v", out.String(), err)
 	}
 }
@@ -134,7 +142,7 @@ func TestProfileValidationFailureDoesNotSave(t *testing.T) {
 		}
 	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/roles" || r.Header.Get("Client-Id") != "test-id" {
+		if r.URL.Path != "/v1/roles" || (r.Header.Get("Client-Id") != "test-id" && r.Header.Get("Client-Id") != "old-id") {
 			t.Errorf("unexpected validation request: %s, %s", r.URL.Path, r.Header.Get("Client-Id"))
 		}
 		switch r.Header.Get("Api-Key") {
@@ -175,6 +183,13 @@ func TestProfileValidationFailureDoesNotSave(t *testing.T) {
 			t.Fatalf("%s changed the existing profile: %v", keyEnv, err)
 		}
 	}
+	if err := run(context.Background(), []string{"profile", "verify", "--base-url", server.URL, "existing"}, getenv, nil, io.Discard, io.Discard); err == nil {
+		t.Fatal("failed verification unexpectedly updated the profile")
+	}
+	stored, err := loadVault(path)
+	if err != nil || stored.Profiles["existing"].APIKey != "old-key" || stored.Profiles["existing"].ExpiresAt == nil {
+		t.Fatalf("failed verification changed the existing profile: %v", err)
+	}
 }
 
 func TestProfileExpirationAndLegacyVault(t *testing.T) {
@@ -202,6 +217,22 @@ func TestProfileExpirationAndLegacyVault(t *testing.T) {
 	summaries := profileSummaries(config, time.Now())
 	if len(summaries) != 2 || summaries[0].Status != "expired" || summaries[1].Status != "unknown" {
 		t.Fatalf("profile expiration summaries: %+v", summaries)
+	}
+	future := time.Now().UTC().Add(24 * time.Hour)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/roles" || r.Header.Get("Client-Id") != "id" || r.Header.Get("Api-Key") != "key" {
+			t.Errorf("unexpected verification request")
+		}
+		_, _ = io.WriteString(w, `{"expires_at":"`+future.Format(time.RFC3339Nano)+`"}`)
+	}))
+	defer server.Close()
+	var out bytes.Buffer
+	if err := run(context.Background(), []string{"profile", "verify", "--base-url", server.URL, "legacy"}, getenv, nil, &out, io.Discard); err != nil || !strings.Contains(out.String(), "Profile verified: legacy") {
+		t.Fatalf("verify saved profile: %q, %v", out.String(), err)
+	}
+	updated, err := loadVault(path)
+	if err != nil || updated.Profiles["legacy"].ExpiresAt == nil || !updated.Profiles["legacy"].ExpiresAt.Equal(future) {
+		t.Fatalf("verify did not save expiration: %v", err)
 	}
 }
 
