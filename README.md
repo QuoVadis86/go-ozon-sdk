@@ -143,10 +143,13 @@ The CLI creates and manages the vault; there is no config file to edit. It deriv
 ozon profile add shop-a
 ozon profile add shop-b
 ozon profile list
+ozon profile list --json     # Names, expiration dates, and status; no API keys
 ozon call --profile shop-a Seller SellerInfo
 ozon profile set shop-a       # Update credentials
 ozon profile remove shop-b    # Delete credentials
 ```
+
+`profile add` and `profile set` call Ozon's `RolesByToken` before saving. If the credentials are rejected, the request fails, the vault is unchanged, and you can enter the Client ID and API key again. The returned key expiration is saved in the encrypted vault; `profile list --json` shows `unexpired`, `expired`, or `unknown` for older profiles without an expiration date. Expired profiles are rejected locally when used. Validation requires network access.
 
 Profiles can be used without an unlock prompt. For non-interactive addition, use `--client-id ID --api-key-env ENV_NAME` to avoid placing the API key on the command line. `OZON_PROFILE` sets the default profile; `OZON_CONFIG` or `--config FILE` selects another vault path. Without a profile, the original `OZON_CLIENT_ID` and `OZON_API_KEY` variables still work.
 

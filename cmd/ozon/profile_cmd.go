@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"golang.org/x/term"
 )
@@ -49,7 +51,7 @@ func inputCredentials(clientID, apiKeyEnv string, getenv func(string) string, pr
 	return profileCredentials{ClientID: clientID, APIKey: apiKey}, nil
 }
 
-func runProfile(args []string, getenv func(string) string, stdout, _ io.Writer) error {
+func runProfile(ctx context.Context, args []string, getenv func(string) string, stdout, _ io.Writer) error {
 	if len(args) == 0 {
 		return errors.New("usage: ozon profile add|set|list|remove [flags] [name]")
 	}
@@ -59,10 +61,14 @@ func runProfile(args []string, getenv func(string) string, stdout, _ io.Writer) 
 	}
 	fs := flag.NewFlagSet("profile "+command, flag.ContinueOnError)
 	configFile := fs.String("config", "", "profile vault path")
-	var clientID, apiKeyEnv *string
+	var clientID, apiKeyEnv, baseURL *string
+	var jsonOutput *bool
 	if command == "add" || command == "set" {
 		clientID = fs.String("client-id", "", "client ID (otherwise prompt)")
 		apiKeyEnv = fs.String("api-key-env", "", "environment variable containing the API key (otherwise prompt)")
+		baseURL = fs.String("base-url", "", "API base URL")
+	} else if command == "list" {
+		jsonOutput = fs.Bool("json", false, "show profile names and API key expiration as JSON")
 	}
 	if helped, err := parseFlags(fs, args[1:], stdout); helped || err != nil {
 		return err
@@ -91,6 +97,9 @@ func runProfile(args []string, getenv func(string) string, stdout, _ io.Writer) 
 		}
 	}
 	if command == "list" {
+		if *jsonOutput {
+			return writeJSON(stdout, profileSummaries(config, time.Now()))
+		}
 		for _, name := range profileNames(config) {
 			if _, err := fmt.Fprintln(stdout, name); err != nil {
 				return err
@@ -115,15 +124,20 @@ func runProfile(args []string, getenv func(string) string, stdout, _ io.Writer) 
 		if err != nil {
 			return err
 		}
+		expiresAt, err := validateProfileCredentials(ctx, credentials, *baseURL)
+		if err != nil {
+			return fmt.Errorf("profile %q was not saved: %w", name, err)
+		}
+		credentials.ExpiresAt = expiresAt
 		config.Profiles[name] = credentials
 	}
 	if err := saveVault(path, config); err != nil {
 		return err
 	}
-	verb := "saved"
-	if command == "remove" {
-		verb = "removed"
+	if command != "remove" {
+		_, err = fmt.Fprintf(stdout, "Profile saved: %s (API key expires %s)\n", name, config.Profiles[name].ExpiresAt.Format(time.RFC3339Nano))
+		return err
 	}
-	_, err = fmt.Fprintln(stdout, "Profile", verb+":", name)
+	_, err = fmt.Fprintln(stdout, "Profile removed:", name)
 	return err
 }

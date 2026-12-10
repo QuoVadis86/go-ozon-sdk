@@ -143,10 +143,13 @@ ozon call --output response.json --input request.json Product GetProductList
 ozon profile add shop-a
 ozon profile add shop-b
 ozon profile list
+ozon profile list --json     # 查看名称、到期时间和状态，不显示密钥
 ozon call --profile shop-a Seller SellerInfo
 ozon profile set shop-a       # 更新凭据
 ozon profile remove shop-b    # 删除凭据
 ```
+
+`profile add` 和 `profile set` 会先调用 Ozon 的 `RolesByToken`。凭据校验失败时本次添加或更新失败，保险库保持原样，可重新输入 Client ID 和 API Key。接口返回的密钥到期时间会保存在加密保险库中；`profile list --json` 显示 `unexpired`、`expired` 或旧 profile 的 `unknown` 状态。使用已到期的 profile 时会直接提示更新凭据。添加和更新需要联网。
 
 使用 profile 时无需解锁提示。非交互添加可使用 `--client-id ID --api-key-env 环境变量名`。`OZON_PROFILE` 设置默认 profile；`OZON_CONFIG` 或 `--config FILE` 可切换保险库路径。不选择 profile 时仍使用 `OZON_CLIENT_ID` 和 `OZON_API_KEY`。
 

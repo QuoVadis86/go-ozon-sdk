@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 func testProfileEnv(path string) func(string) string {
@@ -33,20 +34,34 @@ func TestEncryptedProfileLifecycle(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "nested", "config.json")
 	getenv := testProfileEnv(path)
 	var out, stderr bytes.Buffer
+	expiresAt := time.Now().UTC().Add(24 * time.Hour).Format(time.RFC3339Nano)
+	seen := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/roles" {
+			_, _ = io.WriteString(w, `{"expires_at":"`+expiresAt+`","roles":[{"name":"Admin"}]}`)
+			return
+		}
+		seen <- r.Header.Get("Client-Id") + ":" + r.Header.Get("Api-Key")
+		_, _ = io.WriteString(w, `{}`)
+	}))
+	defer server.Close()
 	for _, args := range [][]string{
-		{"profile", "add", "--client-id", "b-id", "--api-key-env", "SHOP_B_KEY", "shop-b"},
-		{"profile", "add", "--client-id", "a-id", "--api-key-env", "SHOP_A_KEY", "shop-a"},
+		{"profile", "add", "--base-url", server.URL, "--client-id", "b-id", "--api-key-env", "SHOP_B_KEY", "shop-b"},
+		{"profile", "add", "--base-url", server.URL, "--client-id", "a-id", "--api-key-env", "SHOP_A_KEY", "shop-a"},
 	} {
 		out.Reset()
 		if err := run(context.Background(), args, getenv, nil, &out, &stderr); err != nil {
 			t.Fatal(err)
+		}
+		if !strings.Contains(out.String(), "API key expires "+expiresAt) {
+			t.Fatalf("save did not show expiration: %q", out.String())
 		}
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, secret := range []string{"a-secret", "b-secret", "shop-a", "shop-b"} {
+	for _, secret := range []string{"a-secret", "b-secret", "shop-a", "shop-b", expiresAt} {
 		if bytes.Contains(data, []byte(secret)) {
 			t.Fatalf("vault contains plaintext %q", secret)
 		}
@@ -64,12 +79,17 @@ func TestEncryptedProfileLifecycle(t *testing.T) {
 	if err := run(context.Background(), []string{"profile", "list"}, getenv, nil, &out, &stderr); err != nil || out.String() != "shop-a\nshop-b\n" {
 		t.Fatalf("profiles: %q, %v", out.String(), err)
 	}
-	seen := make(chan string, 1)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		seen <- r.Header.Get("Client-Id") + ":" + r.Header.Get("Api-Key")
-		_, _ = io.WriteString(w, `{}`)
-	}))
-	defer server.Close()
+	out.Reset()
+	if err := run(context.Background(), []string{"profiles", "--json"}, getenv, nil, &out, &stderr); err != nil {
+		t.Fatal(err)
+	}
+	var summaries []profileSummary
+	if err := json.Unmarshal(out.Bytes(), &summaries); err != nil || len(summaries) != 2 || summaries[0].Name != "shop-a" || summaries[0].ExpiresAt == nil || summaries[0].Status != "unexpired" || summaries[1].Name != "shop-b" {
+		t.Fatalf("profile summaries: %q, %v", out.String(), err)
+	}
+	if strings.Contains(out.String(), "a-secret") || strings.Contains(out.String(), "b-secret") {
+		t.Fatal("profile list exposed API keys")
+	}
 	if err := run(context.Background(), []string{"call", "--base-url", server.URL, "--profile", "shop-a", "seller", "SellerInfo"}, getenv, nil, &out, &stderr); err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +99,7 @@ func TestEncryptedProfileLifecycle(t *testing.T) {
 	if err := run(context.Background(), []string{"profile", "add", "--client-id", "x", "--api-key-env", "SHOP_A_KEY", "shop-a"}, getenv, nil, &out, &stderr); err == nil {
 		t.Fatal("duplicate profile was accepted")
 	}
-	if err := run(context.Background(), []string{"profile", "set", "--client-id", "new-id", "--api-key-env", "SHOP_A_KEY", "shop-a"}, getenv, nil, &out, &stderr); err != nil {
+	if err := run(context.Background(), []string{"profile", "set", "--base-url", server.URL, "--client-id", "new-id", "--api-key-env", "SHOP_A_KEY", "shop-a"}, getenv, nil, &out, &stderr); err != nil {
 		t.Fatal(err)
 	}
 	if err := run(context.Background(), []string{"call", "--base-url", server.URL, "--profile", "shop-a", "seller", "SellerInfo"}, getenv, nil, &out, &stderr); err != nil {
@@ -94,6 +114,94 @@ func TestEncryptedProfileLifecycle(t *testing.T) {
 	out.Reset()
 	if err := run(context.Background(), []string{"profiles"}, getenv, nil, &out, &stderr); err != nil || out.String() != "shop-a\n" {
 		t.Fatalf("profiles after remove: %q, %v", out.String(), err)
+	}
+}
+
+func TestProfileValidationFailureDoesNotSave(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	getenv := func(key string) string {
+		switch key {
+		case "OZON_CONFIG":
+			return path
+		case "BAD_KEY":
+			return "bad"
+		case "EXPIRED_KEY":
+			return "expired"
+		case "NO_EXPIRY_KEY":
+			return "no-expiry"
+		default:
+			return ""
+		}
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/roles" || r.Header.Get("Client-Id") != "test-id" {
+			t.Errorf("unexpected validation request: %s, %s", r.URL.Path, r.Header.Get("Client-Id"))
+		}
+		switch r.Header.Get("Api-Key") {
+		case "bad":
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = io.WriteString(w, `{"message":"Invalid Api-Key"}`)
+		case "expired":
+			_, _ = io.WriteString(w, `{"expires_at":"2020-01-01T00:00:00Z"}`)
+		default:
+			_, _ = io.WriteString(w, `{}`)
+		}
+	}))
+	defer server.Close()
+	for _, keyEnv := range []string{"BAD_KEY", "EXPIRED_KEY", "NO_EXPIRY_KEY"} {
+		var out bytes.Buffer
+		err := run(context.Background(), []string{"profile", "add", "--base-url", server.URL, "--client-id", "test-id", "--api-key-env", keyEnv, "new"}, getenv, nil, &out, io.Discard)
+		if err == nil || !strings.Contains(err.Error(), "was not saved") {
+			t.Fatalf("%s accepted: %v", keyEnv, err)
+		}
+		if _, statErr := os.Stat(path); !os.IsNotExist(statErr) {
+			t.Fatalf("%s created a vault: %v", keyEnv, statErr)
+		}
+	}
+
+	future := time.Now().Add(time.Hour)
+	if err := saveVault(path, profileConfig{Profiles: map[string]profileCredentials{
+		"existing": {ClientID: "old-id", APIKey: "old-key", ExpiresAt: &future},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, keyEnv := range []string{"BAD_KEY", "EXPIRED_KEY", "NO_EXPIRY_KEY"} {
+		err := run(context.Background(), []string{"profile", "set", "--base-url", server.URL, "--client-id", "test-id", "--api-key-env", keyEnv, "existing"}, getenv, nil, io.Discard, io.Discard)
+		if err == nil {
+			t.Fatalf("%s replaced an existing profile", keyEnv)
+		}
+		stored, err := loadVault(path)
+		if err != nil || stored.Profiles["existing"].APIKey != "old-key" {
+			t.Fatalf("%s changed the existing profile: %v", keyEnv, err)
+		}
+	}
+}
+
+func TestProfileExpirationAndLegacyVault(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	past := time.Now().Add(-time.Hour)
+	config := profileConfig{Profiles: map[string]profileCredentials{
+		"expired": {ClientID: "id", APIKey: "key", ExpiresAt: &past},
+		"legacy":  {ClientID: "id", APIKey: "key"},
+	}}
+	if err := saveVault(path, config); err != nil {
+		t.Fatal(err)
+	}
+	getenv := func(key string) string {
+		if key == "OZON_CONFIG" {
+			return path
+		}
+		return ""
+	}
+	if _, _, err := credentialsFor("expired", "", getenv); err == nil || !strings.Contains(err.Error(), "expired") {
+		t.Fatalf("expired profile was usable: %v", err)
+	}
+	if _, _, err := credentialsFor("legacy", "", getenv); err != nil {
+		t.Fatalf("existing profile without expiration stopped working: %v", err)
+	}
+	summaries := profileSummaries(config, time.Now())
+	if len(summaries) != 2 || summaries[0].Status != "expired" || summaries[1].Status != "unknown" {
+		t.Fatalf("profile expiration summaries: %+v", summaries)
 	}
 }
 
